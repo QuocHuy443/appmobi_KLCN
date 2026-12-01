@@ -121,6 +121,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       if (newItems.isNotEmpty) {
         final newest = newItems.first;
         _knownNotificationIds.addAll(currentIds);
+        PatientApiService.dataRevision.value++;
         _showInAppToast(newest);
       } else {
         _knownNotificationIds.addAll(currentIds);

@@ -515,6 +515,7 @@ class BillScreen extends StatelessWidget {
                   icon: const Icon(Icons.save_alt),
                   label: const Text('Lưu Bill'),
                 ),
+                const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: () => Navigator.pop(context),
                   child: const Text('Hoàn tất'),

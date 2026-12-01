@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../widgets/request_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,8 @@ class _BillingScreenState extends State<BillingScreen> {
   final PatientApiService _apiService = PatientApiService();
   String? _lastToken;
   bool _isLoading = false;
+  bool _silentInFlight = false;
+  Timer? _autoRefreshTimer;
   Map<String, dynamic> _stats = {};
   List<Map<String, dynamic>> _invoices = [];
 
@@ -31,14 +34,34 @@ class _BillingScreenState extends State<BillingScreen> {
 
   @override
   void dispose() {
+    _autoRefreshTimer?.cancel();
     PatientApiService.dataRevision.removeListener(_onDataRevisionChanged);
     super.dispose();
+  }
+
+  void _syncPollingTimer() {
+    final token = _lastToken;
+    final hasPending = _invoices.any((inv) {
+      final status = (inv['status'] ?? '').toString().toLowerCase();
+      final tt = (inv['trang_thai'] ?? '').toString();
+      return status == 'pending' || tt == 'Chưa thanh toán';
+    });
+    if (token != null && token.isNotEmpty && hasPending) {
+      _autoRefreshTimer ??= Timer.periodic(const Duration(seconds: 4), (_) {
+        if (mounted && _lastToken == token && !_isLoading && !_silentInFlight) {
+          _loadBilling(token, silent: true);
+        }
+      });
+    } else {
+      _autoRefreshTimer?.cancel();
+      _autoRefreshTimer = null;
+    }
   }
 
   void _onDataRevisionChanged() {
     final token = _lastToken;
     if (mounted && token != null && token.isNotEmpty && !_isLoading) {
-      _loadBilling(token);
+      _loadBilling(token, silent: true);
     }
   }
 
@@ -48,6 +71,8 @@ class _BillingScreenState extends State<BillingScreen> {
     final token = context.watch<AuthViewModel>().currentUser?.token;
     if (token != _lastToken) {
       _lastToken = token;
+      _autoRefreshTimer?.cancel();
+      _autoRefreshTimer = null;
       if (token != null && token.isNotEmpty) {
         _loadBilling(token);
       } else {
@@ -59,14 +84,40 @@ class _BillingScreenState extends State<BillingScreen> {
     }
   }
 
-  Future<void> _loadBilling(String token) async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  Future<void> _loadBilling(String token, {bool silent = false}) async {
+    if (silent && (_isLoading || _silentInFlight)) return;
+    final prevPendingIds = _invoices
+        .where((inv) =>
+            (inv['status'] ?? '').toString().toLowerCase() == 'pending' ||
+            (inv['trang_thai'] ?? '').toString() == 'Chưa thanh toán')
+        .map((inv) => inv['id'])
+        .whereType<num>()
+        .map((id) => id.toInt())
+        .toSet();
+
+    if (silent) {
+      _silentInFlight = true;
+    } else {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
     try {
       final data = await _apiService.getBilling(token);
       if (!mounted || token != _lastToken) return;
+      final newInvoices = (data['invoices'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      final newlyPaid = newInvoices.where((inv) {
+        final id = (inv['id'] as num?)?.toInt();
+        final isPaid =
+            (inv['status'] ?? '').toString().toLowerCase() == 'paid' ||
+            (inv['trang_thai'] ?? '').toString() == 'Đã thanh toán';
+        return id != null && prevPendingIds.contains(id) && isPaid;
+      }).toList();
+
       setState(() {
         final rawStats = data['stats'] is Map
             ? Map<String, dynamic>.from(data['stats'] as Map)
@@ -87,18 +138,32 @@ class _BillingScreenState extends State<BillingScreen> {
           if (data['bhyt_percent'] != null)
             'bhyt_percent': data['bhyt_percent'],
         };
-        _invoices = (data['invoices'] as List? ?? const [])
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
+        _invoices = newInvoices;
         _isLoading = false;
       });
+      _syncPollingTimer();
+      if (silent && newlyPaid.isNotEmpty) {
+        final firstCode = (newlyPaid.first['ma_hoa_don'] ??
+                newlyPaid.first['ma_hd'] ??
+                '#${newlyPaid.first['id']}')
+            .toString();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.medical600,
+            content: Text('Đã hoàn tất thanh toán hóa đơn $firstCode!'),
+          ),
+        );
+      }
     } catch (e) {
       if (!mounted || token != _lastToken) return;
-      setState(() {
-        _isLoading = false;
-        _error = '$e';
-      });
+      if (!silent) {
+        setState(() {
+          _isLoading = false;
+          _error = '$e';
+        });
+      }
+    } finally {
+      _silentInFlight = false;
     }
   }
 
@@ -141,6 +206,9 @@ class _BillingScreenState extends State<BillingScreen> {
         MaterialPageRoute(builder: (_) => PaymentQrScreen(
           token: token, payment: Map<String, dynamic>.from(payment), api: _apiService)));
       if (!mounted || paidInvoice == null) {
+        if (mounted && token.isNotEmpty) {
+          await _loadBilling(token, silent: true);
+        }
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
