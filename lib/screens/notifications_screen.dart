@@ -17,7 +17,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  final PatientApiService _apiService = PatientApiService();
+  final PatientApiService _apiService = PatientApiService.shared;
   final TextEditingController _searchController = TextEditingController();
   String? _lastToken;
   bool _isLoading = false;
@@ -169,16 +169,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   List<Map<String, dynamic>> _applySearch(List<Map<String, dynamic>> source) {
     if (_searchQuery.isEmpty) return source;
-    final q = _searchQuery.toLowerCase();
+    final q = normalizeVietnamese(_searchQuery);
     return source.where((n) {
-      final combined = [
+      final combined = normalizeVietnamese([
         n['tieu_de'],
         n['noi_dung'],
         n['loai'],
         n['loai_thong_bao'],
         n['thoi_gian'],
         n['thoi_gian_tao'],
-      ].where((e) => e != null).join(' ').toLowerCase();
+      ].where((e) => e != null).join(' '));
       return combined.contains(q);
     }).toList();
   }
@@ -212,26 +212,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           ),
           actions: [
-            if (user != null)
-              PopupMenuButton<String>(
-                tooltip: 'Lọc theo danh mục',
-                initialValue: _filter,
-                onSelected: (value) {
-                  setState(() => _filter = value);
-                  _loadNotifications(user.token);
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'all', child: Text('Tất cả danh mục')),
-                  PopupMenuItem(
-                      value: 'appointment',
-                      child: Text('Lịch hẹn và Tái khám')),
-                  PopupMenuItem(
-                      value: 'exam', child: Text('Kết quả và Khám bệnh')),
-                  PopupMenuItem(
-                      value: 'pharmacy_billing',
-                      child: Text('Viện phí và Đơn thuốc')),
-                ],
-              ),
             if (user != null)
               IconButton(
                 tooltip: 'Làm mới',

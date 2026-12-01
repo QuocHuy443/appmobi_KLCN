@@ -15,7 +15,7 @@ class TestResultsScreen extends StatefulWidget {
 }
 
 class _TestResultsScreenState extends State<TestResultsScreen> {
-  final PatientApiService _api = PatientApiService();
+  final PatientApiService _api = PatientApiService.shared;
   final TextEditingController _searchController = TextEditingController();
   String? _token;
   String? _error;

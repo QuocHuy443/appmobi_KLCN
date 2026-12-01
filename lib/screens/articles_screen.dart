@@ -1,9 +1,54 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../core/app_colors.dart';
+import '../core/patient_format.dart';
 import '../services/patient_api_service.dart';
 import '../widgets/request_error.dart';
 import 'appointment_screen.dart';
+
+/// Chuyển nội dung HTML bài viết (từ trình soạn thảo Quill) thành văn bản thuần dễ đọc.
+String formatReadableArticleContent(String raw) {
+  if (raw.isEmpty) return '';
+  var text = raw
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n\n')
+      .replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\n\n')
+      .replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '• ')
+      .replaceAll(RegExp(r'</li>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<[^>]+>'), '');
+
+  const namedEntities = <String, String>{
+    '&nbsp;': ' ',
+    '&quot;': '"',
+    '&#39;': "'",
+    '&apos;': "'",
+    '&lt;': '<',
+    '&gt;': '>',
+    '&ldquo;': '"',
+    '&rdquo;': '"',
+    '&lsquo;': "'",
+    '&rsquo;': "'",
+    '&ndash;': '–',
+    '&mdash;': '—',
+    '&hellip;': '…',
+  };
+  namedEntities.forEach((entity, char) {
+    text = text.replaceAll(entity, char);
+  });
+  text = text.replaceAllMapped(RegExp(r'&#(\d+);'), (m) {
+    final code = int.tryParse(m.group(1)!);
+    return code != null ? String.fromCharCode(code) : m.group(0)!;
+  });
+  text = text.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) {
+    final code = int.tryParse(m.group(1)!, radix: 16);
+    return code != null ? String.fromCharCode(code) : m.group(0)!;
+  });
+  return text
+      .replaceAll('&amp;', '&')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+}
 
 class ArticlesScreen extends StatefulWidget {
   const ArticlesScreen({super.key, this.initialCategory});
@@ -15,7 +60,7 @@ class ArticlesScreen extends StatefulWidget {
 }
 
 class _ArticlesScreenState extends State<ArticlesScreen> {
-  final PatientApiService _api = PatientApiService();
+  final PatientApiService _api = PatientApiService.shared;
   final TextEditingController _searchController = TextEditingController();
   bool _loading = true;
   String? _error;
@@ -66,15 +111,15 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
   }
 
   List<Map<String, dynamic>> get _filteredArticles {
-    final q = _searchController.text.trim().toLowerCase();
+    final q = normalizeVietnamese(_searchController.text.trim());
     if (q.isEmpty) return _articles;
     return _articles.where((a) {
-      final text = [
+      final text = normalizeVietnamese([
         a['title'],
         a['summary'],
         a['category_name'],
         a['author'],
-      ].map((e) => (e ?? '').toString().toLowerCase()).join(' ');
+      ].map((e) => (e ?? '').toString()).join(' '));
       return text.contains(q);
     }).toList();
   }
@@ -249,10 +294,16 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                 fit: StackFit.expand,
                 children: [
                   if (imgUrl != null)
-                    Image.network(
-                      imgUrl,
+                    CachedNetworkImage(
+                      imageUrl: imgUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Center(
+                      placeholder: (_, __) => const Center(
+                        child: CircularProgressIndicator(
+                          color: Colors.white70,
+                          strokeWidth: 2,
+                        ),
+                      ),
+                      errorWidget: (_, __, ___) => const Center(
                         child: FaIcon(
                           FontAwesomeIcons.newspaper,
                           color: Colors.white54,
@@ -401,10 +452,17 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                   height: 78,
                   color: AppColors.medical50,
                   child: imgUrl != null
-                      ? Image.network(
-                          imgUrl,
+                      ? CachedNetworkImage(
+                          imageUrl: imgUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(
+                          placeholder: (_, __) => const Center(
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                          errorWidget: (_, __, ___) => const Icon(
                             Icons.article_outlined,
                             color: AppColors.medical600,
                           ),
@@ -484,7 +542,7 @@ class ArticleDetailScreen extends StatefulWidget {
 }
 
 class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
-  final PatientApiService _api = PatientApiService();
+  final PatientApiService _api = PatientApiService.shared;
   late Map<String, dynamic>? _article = widget.initialArticle;
   List<Map<String, dynamic>> _related = [];
   bool _loading = true;
@@ -527,20 +585,8 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
     }
   }
 
-  String _formatReadableContent(String raw) {
-    if (raw.isEmpty) return '';
-    return raw
-        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n\n')
-        .replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\n\n')
-        .replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '• ')
-        .replaceAll(RegExp(r'</li>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'<[^>]+>'), '')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', ' và ')
-        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-        .trim();
-  }
+  String _formatReadableContent(String raw) =>
+      formatReadableArticleContent(raw);
 
   @override
   Widget build(BuildContext context) {
@@ -576,10 +622,16 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         child: SizedBox(
                           height: 190,
                           width: double.infinity,
-                          child: Image.network(
-                            imgUrl,
+                          child: CachedNetworkImage(
+                            imageUrl: imgUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
+                            placeholder: (_, __) => Container(
+                              color: AppColors.medical50,
+                              child: const Center(
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                            errorWidget: (_, __, ___) => Container(
                               color: AppColors.medical50,
                               child: const Icon(
                                 Icons.article_outlined,

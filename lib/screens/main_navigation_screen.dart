@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:appmobi/core/app_colors.dart';
-import 'package:appmobi/core/app_animations.dart';
 import 'package:appmobi/services/auth_service.dart';
 import 'package:appmobi/services/patient_api_service.dart';
 import 'package:appmobi/screens/home_screen.dart';
@@ -24,8 +23,9 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   late final PatientApiService _apiService =
-      widget.apiService ?? PatientApiService();
+      widget.apiService ?? PatientApiService.shared;
   int _currentIndex = 0;
+  final Set<int> _visitedTabs = {0};
   int _refreshKey = 0;
   String? _lastToken;
 
@@ -89,7 +89,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final generation = _sessionGeneration;
     _pollInFlight = true;
     try {
-      final list = await _apiService.getNotifications(token);
+      final list = await _apiService.getNotifications(token, unreadOnly: true);
       if (!mounted ||
           generation != _sessionGeneration ||
           token != _lastToken ||
@@ -136,9 +136,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void _showInAppToast(Map<String, dynamic> notif) {
     if (!mounted) return;
     GlobalNotificationBanner.show(notif);
-    setState(() {
-      _refreshKey++;
-    });
   }
 
   @override
@@ -147,25 +144,35 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (authViewModel.currentUser?.profileComplete == false) {
       return CompleteProfileScreen(apiService: widget.apiService);
     }
+
+    Widget buildTab(int index, Widget Function() builder) =>
+        _visitedTabs.contains(index) ? builder() : const SizedBox.shrink();
+
     final pages = [
-      HomeScreen(refreshVersion: _refreshKey),
-      AppointmentScreen(refreshVersion: _refreshKey),
-      MedicalRecordsScreen(refreshVersion: _refreshKey),
-      ProfileScreen(user: authViewModel.currentUser, refreshVersion: _refreshKey),
+      buildTab(0, () => HomeScreen(refreshVersion: _refreshKey)),
+      buildTab(1, () => AppointmentScreen(refreshVersion: _refreshKey)),
+      buildTab(2, () => MedicalRecordsScreen(refreshVersion: _refreshKey)),
+      buildTab(
+        3,
+        () => ProfileScreen(
+          user: authViewModel.currentUser,
+          refreshVersion: _refreshKey,
+        ),
+      ),
     ];
 
     return Scaffold(
       body: SafeArea(
-        child: AppTabTransition(
-          switchKey: ValueKey<int>(_currentIndex),
-          duration: const Duration(milliseconds: 380),
-          child: pages[_currentIndex],
+        child: IndexedStack(
+          index: _currentIndex,
+          children: pages,
         ),
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
           setState(() {
+            _visitedTabs.add(index);
             _currentIndex = index;
           });
         },

@@ -5,15 +5,14 @@ import 'package:file_selector/file_selector.dart' as selector;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/app_colors.dart';
+import '../core/patient_format.dart';
 import '../services/patient_api_service.dart';
 
-String billMoney(dynamic value) =>
-    '${NumberFormat.decimalPattern('vi_VN').format(num.tryParse('$value') ?? 0)} đ';
+String billMoney(dynamic value) => patientMoney(value);
 
 class PaymentQrScreen extends StatefulWidget {
   final String token;
@@ -36,7 +35,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   static const String _fallbackAccountNo = '0774603405';
   static const String _fallbackAccountName = 'PHAM QUOC HUY';
 
-  Timer? _timer;
+  Timer? _pollTimer;
+  Timer? _countdownTimer;
   bool _requestRunning = false;
   late int _remaining;
   String _message = 'Đang chờ xác nhận giao dịch...';
@@ -44,33 +44,50 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   @override
   void initState() {
     super.initState();
-    _remaining = (widget.payment['expires_in_seconds'] as num?)?.toInt() ?? 600;
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _poll());
+    final rawSeconds = (widget.payment['expires_in_seconds'] as num?)?.toInt() ?? 600;
+    _remaining = rawSeconds > 0 ? rawSeconds : 0;
+    if (_remaining <= 0) {
+      _message = 'Hết thời gian chờ trên màn hình. Mở lại hóa đơn để kiểm tra.';
+    } else {
+      _countdownTimer =
+          Timer.periodic(const Duration(seconds: 1), (_) => _tickCountdown());
+      _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) => _poll());
+    }
   }
 
-  Future<void> _poll() async {
-    if (!mounted || _requestRunning) return;
-    _remaining -= 3;
-    if (_remaining <= 0) {
-      _timer?.cancel();
+  void _stopTimers() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  void _tickCountdown() {
+    if (!mounted) return;
+    if (_remaining <= 1) {
+      _stopTimers();
       setState(() {
         _remaining = 0;
         _message = 'Hết thời gian chờ trên màn hình. Mở lại hóa đơn để kiểm tra.';
       });
       return;
     }
-    setState(() {});
+    setState(() => _remaining--);
+  }
+
+  Future<void> _poll() async {
+    if (!mounted || _requestRunning || _remaining <= 0) return;
     _requestRunning = true;
     try {
       final data = await widget.api.paymentStatus(
           widget.token, (widget.payment['invoice_id'] as num).toInt());
       if (!mounted) return;
       if (data['status'] == 'PAID' && data['invoice'] is Map) {
-        _timer?.cancel();
+        _stopTimers();
         Navigator.of(context)
             .pop(Map<String, dynamic>.from(data['invoice'] as Map));
       } else if (data['status'] == 'CANCELED') {
-        _timer?.cancel();
+        _stopTimers();
         setState(() => _message = 'Hóa đơn đã hủy.');
       } else {
         setState(() => _message = 'Đang chờ xác nhận giao dịch...');
@@ -228,7 +245,7 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _stopTimers();
     super.dispose();
   }
 

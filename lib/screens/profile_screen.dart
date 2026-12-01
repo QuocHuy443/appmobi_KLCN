@@ -25,7 +25,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _api = PatientApiService();
+  final _api = PatientApiService.shared;
   String? _token;
   String? _error;
   bool _loading = false;

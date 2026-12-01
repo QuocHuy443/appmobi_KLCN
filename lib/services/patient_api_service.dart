@@ -27,6 +27,8 @@ class PatientApiService {
     }
   }
 
+  static final PatientApiService shared = PatientApiService();
+
   final Dio _dio;
 
   PatientApiService({Dio? dio})
@@ -66,8 +68,13 @@ class PatientApiService {
             response: response,
             type: DioExceptionType.badResponse));
       } else {
+        final path = response.requestOptions.path;
+        final isReadOnlyOrAuthMutation = path.contains('/api/v1/mobile/auth/') ||
+            path.endsWith('/notifications/read') ||
+            path.endsWith('/instructions');
         if (['POST', 'PUT', 'PATCH', 'DELETE']
-            .contains(response.requestOptions.method)) {
+                .contains(response.requestOptions.method) &&
+            !isReadOnlyOrAuthMutation) {
           dataRevision.value++;
         }
         handler.next(response);
@@ -562,7 +569,9 @@ class PatientApiService {
 
   Future<Map<String, dynamic>> getPublicArticleDetail(String slug) async {
     try {
-      final res = await _dio.get('/api/v1/mobile/public/articles/$slug');
+      final res = await _dio.get(
+        '/api/v1/mobile/public/articles/${Uri.encodeComponent(slug)}',
+      );
       return Map<String, dynamic>.from(res.data as Map);
     } on DioException catch (e) {
       throw Exception(_extractError(e));

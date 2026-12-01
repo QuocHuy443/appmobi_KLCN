@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
+import '../core/patient_format.dart';
 import '../services/auth_service.dart';
 import '../services/patient_api_service.dart';
 import 'auth_screen.dart';
@@ -18,10 +19,11 @@ class BillingScreen extends StatefulWidget {
 }
 
 class _BillingScreenState extends State<BillingScreen> {
-  final PatientApiService _apiService = PatientApiService();
+  final PatientApiService _apiService = PatientApiService.shared;
   String? _lastToken;
   bool _isLoading = false;
   bool _silentInFlight = false;
+  bool _isQrScreenOpen = false;
   Timer? _autoRefreshTimer;
   Map<String, dynamic> _stats = {};
   List<Map<String, dynamic>> _invoices = [];
@@ -39,16 +41,34 @@ class _BillingScreenState extends State<BillingScreen> {
     super.dispose();
   }
 
+  bool _isPendingInvoice(Map<String, dynamic> inv) {
+    final status = (inv['status'] ?? '').toString().toLowerCase();
+    final tt = (inv['trang_thai'] ?? '').toString();
+    return status == 'pending' || tt == 'Chưa thanh toán';
+  }
+
+  bool _isPaidInvoice(Map<String, dynamic> inv) {
+    final status = (inv['status'] ?? '').toString().toLowerCase();
+    final tt = (inv['trang_thai'] ?? '').toString();
+    return status == 'paid' || tt == 'Đã thanh toán';
+  }
+
+  bool _isCanceledInvoice(Map<String, dynamic> inv) {
+    final status = (inv['status'] ?? '').toString().toLowerCase();
+    final tt = (inv['trang_thai'] ?? '').toString();
+    return status == 'canceled' || status == 'cancelled' || tt == 'Đã hủy';
+  }
+
   void _syncPollingTimer() {
     final token = _lastToken;
-    final hasPending = _invoices.any((inv) {
-      final status = (inv['status'] ?? '').toString().toLowerCase();
-      final tt = (inv['trang_thai'] ?? '').toString();
-      return status == 'pending' || tt == 'Chưa thanh toán';
-    });
-    if (token != null && token.isNotEmpty && hasPending) {
+    final hasPending = _invoices.any(_isPendingInvoice);
+    if (!_isQrScreenOpen && token != null && token.isNotEmpty && hasPending) {
       _autoRefreshTimer ??= Timer.periodic(const Duration(seconds: 4), (_) {
-        if (mounted && _lastToken == token && !_isLoading && !_silentInFlight) {
+        if (mounted &&
+            !_isQrScreenOpen &&
+            _lastToken == token &&
+            !_isLoading &&
+            !_silentInFlight) {
           _loadBilling(token, silent: true);
         }
       });
@@ -60,7 +80,11 @@ class _BillingScreenState extends State<BillingScreen> {
 
   void _onDataRevisionChanged() {
     final token = _lastToken;
-    if (mounted && token != null && token.isNotEmpty && !_isLoading) {
+    if (mounted &&
+        !_isQrScreenOpen &&
+        token != null &&
+        token.isNotEmpty &&
+        !_isLoading) {
       _loadBilling(token, silent: true);
     }
   }
@@ -87,9 +111,7 @@ class _BillingScreenState extends State<BillingScreen> {
   Future<void> _loadBilling(String token, {bool silent = false}) async {
     if (silent && (_isLoading || _silentInFlight)) return;
     final prevPendingIds = _invoices
-        .where((inv) =>
-            (inv['status'] ?? '').toString().toLowerCase() == 'pending' ||
-            (inv['trang_thai'] ?? '').toString() == 'Chưa thanh toán')
+        .where(_isPendingInvoice)
         .map((inv) => inv['id'])
         .whereType<num>()
         .map((id) => id.toInt())
@@ -112,10 +134,7 @@ class _BillingScreenState extends State<BillingScreen> {
           .toList();
       final newlyPaid = newInvoices.where((inv) {
         final id = (inv['id'] as num?)?.toInt();
-        final isPaid =
-            (inv['status'] ?? '').toString().toLowerCase() == 'paid' ||
-            (inv['trang_thai'] ?? '').toString() == 'Đã thanh toán';
-        return id != null && prevPendingIds.contains(id) && isPaid;
+        return id != null && prevPendingIds.contains(id) && _isPaidInvoice(inv);
       }).toList();
 
       setState(() {
@@ -172,22 +191,6 @@ class _BillingScreenState extends State<BillingScreen> {
     return num.tryParse(value?.toString() ?? '0') ?? 0;
   }
 
-  String _formatVnd(dynamic value) {
-    final numVal = (value is num)
-        ? value.round()
-        : (double.tryParse(value?.toString() ?? '0')?.round() ?? 0);
-    final str = numVal.toString();
-    final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      final pos = str.length - i;
-      buffer.write(str[i]);
-      if (pos > 1 && pos % 3 == 1) {
-        buffer.write('.');
-      }
-    }
-    return '${buffer.toString()} ₫';
-  }
-
   bool _paymentLoading = false;
   String? _error;
   Future<void> _showPaymentGuideDialog(Map<String, dynamic> inv) async {
@@ -202,9 +205,14 @@ class _BillingScreenState extends State<BillingScreen> {
         throw Exception('Không nhận được thông tin thanh toán VietQR.');
       }
       final payment = data['payment'] as Map;
+      // Tạm dừng polling hóa đơn khi đang mở màn hình QR để tránh gọi trùng lên SePay.
+      _isQrScreenOpen = true;
+      _autoRefreshTimer?.cancel();
+      _autoRefreshTimer = null;
       final paidInvoice = await Navigator.push<Map<String, dynamic>>(context,
         MaterialPageRoute(builder: (_) => PaymentQrScreen(
           token: token, payment: Map<String, dynamic>.from(payment), api: _apiService)));
+      _isQrScreenOpen = false;
       if (!mounted || paidInvoice == null) {
         if (mounted && token.isNotEmpty) {
           await _loadBilling(token, silent: true);
@@ -218,12 +226,18 @@ class _BillingScreenState extends State<BillingScreen> {
       await Navigator.push<void>(context, MaterialPageRoute(
         builder: (_) => BillScreen(invoice: paidInvoice)));
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')))); }
-    finally { if (mounted) setState(() => _paymentLoading = false); }
+    finally {
+      _isQrScreenOpen = false;
+      if (mounted) {
+        setState(() => _paymentLoading = false);
+        _syncPollingTimer();
+      }
+    }
   }
 
   Future<void> _showCashGuidanceDialog(Map<String, dynamic> inv) async {
     final code = (inv['ma_hoa_don'] ?? inv['ma_hd'] ?? 'HD-${inv['id']}').toString();
-    final amount = _formatVnd(inv['thanh_tien'] ?? inv['thuc_thu'] ?? 0);
+    final amount = patientMoney(inv['thanh_tien'] ?? inv['thuc_thu'] ?? 0);
     final token = context.read<AuthViewModel>().currentUser?.token;
     await showDialog<void>(
       context: context,
@@ -390,12 +404,8 @@ class _BillingScreenState extends State<BillingScreen> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().currentUser;
-    final unpaidList = _invoices
-        .where((inv) => (inv['trang_thai'] ?? '') == 'Chưa thanh toán')
-        .toList();
-    final paidList = _invoices
-        .where((inv) => (inv['trang_thai'] ?? '') != 'Chưa thanh toán')
-        .toList();
+    final unpaidList = _invoices.where(_isPendingInvoice).toList();
+    final paidList = _invoices.where((inv) => !_isPendingInvoice(inv)).toList();
 
     return DefaultTabController(
       length: 2,
@@ -499,12 +509,9 @@ class _BillingScreenState extends State<BillingScreen> {
   }
 
   Widget _buildStatsSummary(List<Map<String, dynamic>> unpaidList) {
-    final activeInvoices = _invoices
-        .where((inv) => (inv['trang_thai'] ?? '') != 'Đã hủy')
-        .toList();
-    final paidInvoices = activeInvoices
-        .where((inv) => (inv['trang_thai'] ?? '') == 'Đã thanh toán')
-        .toList();
+    final activeInvoices =
+        _invoices.where((inv) => !_isCanceledInvoice(inv)).toList();
+    final paidInvoices = activeInvoices.where(_isPaidInvoice).toList();
 
     final num totalGross = _stats['tong_tien'] != null
         ? _parseNum(_stats['tong_tien'])
@@ -541,7 +548,7 @@ class _BillingScreenState extends State<BillingScreen> {
               Expanded(
                 child: _buildStatCard(
                   label: 'Tổng viện phí KCB',
-                  value: _formatVnd(totalGross),
+                  value: patientMoney(totalGross),
                   subtext: '$totalCount hóa đơn phát sinh',
                   valueColor: AppColors.slate800,
                 ),
@@ -550,7 +557,7 @@ class _BillingScreenState extends State<BillingScreen> {
               Expanded(
                 child: _buildStatCard(
                   label: 'BHYT đồng chi trả',
-                  value: _formatVnd(totalBhyt),
+                  value: patientMoney(totalBhyt),
                   subtext: 'Khấu trừ BHYT hợp lệ',
                   valueColor: AppColors.emerald500,
                 ),
@@ -563,7 +570,7 @@ class _BillingScreenState extends State<BillingScreen> {
               Expanded(
                 child: _buildStatCard(
                   label: 'Đã thanh toán',
-                  value: _formatVnd(totalPaid),
+                  value: patientMoney(totalPaid),
                   subtext: 'Đã xuất biên lai điện tử',
                   valueColor: AppColors.medical600,
                 ),
@@ -572,7 +579,7 @@ class _BillingScreenState extends State<BillingScreen> {
               Expanded(
                 child: _buildStatCard(
                   label: 'Cần thanh toán',
-                  value: _formatVnd(totalUnpaid),
+                  value: patientMoney(totalUnpaid),
                   subtext: '$pendingCount hóa đơn chờ',
                   valueColor: AppColors.amber500,
                 ),
@@ -744,9 +751,14 @@ class _BillingScreenState extends State<BillingScreen> {
             inv['thoi_gian_thanh_toan'] ??
             '')
         .toString();
-    final status = (inv['trang_thai'] ?? '').toString();
-    final isPaid = status == 'Đã thanh toán';
-    final isCanceled = status == 'Đã hủy';
+    final rawStatus = (inv['trang_thai'] ?? '').toString().trim();
+    final isCanceled = _isCanceledInvoice(inv);
+    final isPaid = !isPending && !isCanceled && _isPaidInvoice(inv);
+    final status = rawStatus.isNotEmpty
+        ? rawStatus
+        : (isPending
+            ? 'Chưa thanh toán'
+            : (isCanceled ? 'Đã hủy' : 'Đã thanh toán'));
     final drugReceiptStatus =
         (inv['trang_thai_nhan_thuoc'] ?? '').toString().trim();
     final paymentMethod = (inv['hinh_thuc_thanh_toan'] ??
@@ -875,24 +887,24 @@ class _BillingScreenState extends State<BillingScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: _buildFeeRow(
                 '$name (x$qty)',
-                _formatVnd(itemTotal),
+                patientMoney(itemTotal),
               ),
             );
           }),
           const Divider(height: 20, color: AppColors.slate100),
-          _buildFeeRow('Tổng chi phí gốc', _formatVnd(tongTien)),
+          _buildFeeRow('Tổng chi phí gốc', patientMoney(tongTien)),
           const SizedBox(height: 6),
           _buildFeeRow(
             maTheBhyt.isNotEmpty && tienBhyt > 0
                 ? 'BHYT giảm trừ (Thẻ: $maTheBhyt)'
                 : 'BHYT giảm trừ',
-            '- ${_formatVnd(tienBhyt)}',
+            '- ${patientMoney(tienBhyt)}',
             isDiscount: true,
           ),
           const SizedBox(height: 6),
           _buildFeeRow(
             'Giảm giá khác',
-            '- ${_formatVnd(giamGia)}',
+            '- ${patientMoney(giamGia)}',
             isDiscount: giamGia > 0,
           ),
           const Divider(height: 24, color: AppColors.slate200),
@@ -908,7 +920,7 @@ class _BillingScreenState extends State<BillingScreen> {
                 ),
               ),
               Text(
-                _formatVnd(thanhTien),
+                patientMoney(thanhTien),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

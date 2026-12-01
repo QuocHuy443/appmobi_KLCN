@@ -16,7 +16,7 @@ class PricingScreen extends StatefulWidget {
 }
 
 class _PricingScreenState extends State<PricingScreen> {
-  final PatientApiService _api = PatientApiService();
+  final PatientApiService _api = PatientApiService.shared;
   final TextEditingController _searchController = TextEditingController();
   bool _loading = true;
   String? _error;

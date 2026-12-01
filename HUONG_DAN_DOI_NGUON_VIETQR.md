@@ -17,7 +17,7 @@ Nếu chỉ muốn đổi tài khoản nhận tiền trên máy đang chạy Bac
 
 ### Trên PowerShell
 ```powershell
-cd "d:\baitap\Khoa Luan\KLCN_QuanLyPhongKhamDaKhoa"
+cd ..\KLCN_QuanLyPhongKhamDaKhoa
 $env:BANK_ID = "VCB"
 $env:BANK_ACCOUNT_NO = "0123456789"
 $env:BANK_ACCOUNT_NAME = "NGUYEN VAN A"
@@ -26,21 +26,21 @@ python app.py
 
 ### Trên Command Prompt (CMD)
 ```bat
-cd /d "d:\baitap\Khoa Luan\KLCN_QuanLyPhongKhamDaKhoa"
+cd /d ..\KLCN_QuanLyPhongKhamDaKhoa
 set BANK_ID=VCB
 set BANK_ACCOUNT_NO=0123456789
 set BANK_ACCOUNT_NAME=NGUYEN VAN A
 python app.py
 ```
 
-Khi đặt biến môi trường này, hàm `payment_details` tại [core/payment.py](file:///d:/baitap/Khoa%20Luan/KLCN_QuanLyPhongKhamDaKhoa/core/payment.py#L26-L42) sẽ tự động tạo link ảnh QR mới và gửi toàn bộ thông tin mới về cho App Mobile mà không cần biên dịch lại ứng dụng Flutter.
+Khi đặt biến môi trường này, hàm `payment_details` tại [core/payment.py](../KLCN_QuanLyPhongKhamDaKhoa/core/payment.py) sẽ tự động tạo link ảnh QR mới và gửi toàn bộ thông tin mới về cho App Mobile mà không cần biên dịch lại ứng dụng Flutter.
 
 ## 3. Cách 2: Đổi mặc định vĩnh viễn trong mã nguồn
 
 Để thay đổi thông tin mặc định lâu dài cho cả Web và App Mobile, cần cập nhật 2 nơi sau:
 
 ### Bước 1: Sửa cấu hình Backend (Nguồn chính thức)
-Mở tệp [config.py](file:///d:/baitap/Khoa%20Luan/KLCN_QuanLyPhongKhamDaKhoa/config.py#L8-L12) và sửa 3 dòng mặc định:
+Mở tệp [config.py](../KLCN_QuanLyPhongKhamDaKhoa/config.py) và sửa 3 dòng mặc định:
 
 ```python
 BANK_ID = os.environ.get('BANK_ID', 'VCB').strip().upper()
@@ -48,13 +48,13 @@ BANK_ACCOUNT_NO = os.environ.get('BANK_ACCOUNT_NO', '0123456789').strip()
 BANK_ACCOUNT_NAME = os.environ.get('BANK_ACCOUNT_NAME', 'NGUYEN VAN A').strip()
 ```
 
-Lưu ý quy chuẩn bắt buộc trong [bank_ready](file:///d:/baitap/Khoa%20Luan/KLCN_QuanLyPhongKhamDaKhoa/core/payment.py#L17-L23):
+Lưu ý quy chuẩn bắt buộc trong [bank_ready](../KLCN_QuanLyPhongKhamDaKhoa/core/payment.py):
 * `BANK_ID`: Chữ in hoa hoặc mã số từ 2 đến 12 ký tự (ví dụ `MB`, `VCB`, `TCB`, `BIDV`, `ACB`, `970422`).
 * `BANK_ACCOUNT_NO`: Chỉ chứa chữ số từ 6 đến 25 ký tự, không có dấu cách hoặc dấu gạch ngang.
 * `BANK_ACCOUNT_NAME`: Nên viết chữ in hoa không dấu tiếng Việt để tương thích tốt với các ứng dụng ngân hàng.
 
 ### Bước 2: Sửa giá trị dự phòng và bảng mã BIN trên App Mobile
-Mở tệp [lib/screens/payment_qr_screen.dart](file:///d:/baitap/Khoa%20Luan/appmobi_KLCN/lib/screens/payment_qr_screen.dart#L35-L37) và cập nhật 3 hằng số dự phòng cho khớp với Backend (dùng khi tạo QR ngoại tuyến hoặc trường thông tin từ API bị trống):
+Mở tệp [lib/screens/payment_qr_screen.dart](./lib/screens/payment_qr_screen.dart) và cập nhật 3 hằng số dự phòng cho khớp với Backend (dùng khi tạo QR ngoại tuyến hoặc trường thông tin từ API bị trống):
 
 ```dart
 static const String _fallbackBankId = 'VCB';
@@ -62,7 +62,7 @@ static const String _fallbackAccountNo = '0123456789';
 static const String _fallbackAccountName = 'NGUYEN VAN A';
 ```
 
-Nếu bạn đổi sang một ngân hàng chưa có trong danh sách viết tắt tại hàm [`_bankBin`](file:///d:/baitap/Khoa%20Luan/appmobi_KLCN/lib/screens/payment_qr_screen.dart#L103-L133), có thể làm một trong hai cách:
+Nếu bạn đổi sang một ngân hàng chưa có trong danh sách viết tắt tại hàm [`_bankBin`](./lib/screens/payment_qr_screen.dart), có thể làm một trong hai cách:
 * Đặt thẳng `BANK_ID` là mã BIN 6 chữ số của ngân hàng (ví dụ `'970422'` cho MB, `'970436'` cho Vietcombank).
 * Hoặc bổ sung cặp `'MA_NGAN_HANG': 'MA_BIN_6_SO'` vào bảng `bins` trong hàm `_bankBin`.
 
@@ -97,16 +97,15 @@ Khi hiển thị mã QR trên App hoặc Web, hệ thống tự động thăm d�
    ```powershell
    $env:PAYMENT_WEBHOOK_SECRET = "khoa_bi_mat_webhook_cua_ban"
    ```
-4. Khi Webhook gửi giao dịch vào, hàm `webhook()` tại [controllers/payment_controller.py](file:///d:/baitap/Khoa%20Luan/KLCN_QuanLyPhongKhamDaKhoa/controllers/payment_controller.py#L59-L89) sẽ kiểm tra hai điều kiện bắt buộc trước khi gạch nợ hóa đơn:
+4. Khi Webhook gửi giao dịch vào, hàm `webhook()` tại [controllers/payment_controller.py](../KLCN_QuanLyPhongKhamDaKhoa/controllers/payment_controller.py) sẽ kiểm tra hai điều kiện bắt buộc trước khi gạch nợ hóa đơn:
    * Số tài khoản nhận trong giao dịch phải trùng khớp hoàn toàn với `BANK_ACCOUNT_NO` đang cấu hình.
    * Nội dung chuyển khoản chứa đúng mã tham chiếu `H2T<id_hoa_don>` và số tiền chuyển vào bằng đúng số tiền thực thu của hóa đơn.
 
 ## 5. Kiểm tra lại sau khi thay đổi
 
 1. Khởi động lại máy chủ Backend Flask (`python app.py`) để nạp giá trị `BANK_ID`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` mới.
-2. Nếu có chỉnh sửa trong `lib/screens/payment_qr_screen.dart`, chạy lại lệnh biên dịch bản phát hành Windows hoặc Web (hoặc chọn mục `[7]` trong [run_app.bat](file:///d:/baitap/Khoa%20Luan/appmobi_KLCN/run_app.bat)):
+2. Nếu có chỉnh sửa trong `lib/screens/payment_qr_screen.dart`, chạy lại lệnh biên dịch bản phát hành Windows hoặc Web (hoặc chọn mục `[7]` trong [run_app.bat](./run_app.bat)):
    ```powershell
-   cd "d:\baitap\Khoa Luan\appmobi_KLCN"
    flutter build windows --dart-define=API_BASE_URL=http://127.0.0.1:5000
    flutter build web --dart-define=API_BASE_URL=http://127.0.0.1:5000
    ```

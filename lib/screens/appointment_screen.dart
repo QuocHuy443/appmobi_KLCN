@@ -28,7 +28,7 @@ class AppointmentScreen extends StatefulWidget {
 }
 
 class _AppointmentScreenState extends State<AppointmentScreen> {
-  final _api = PatientApiService();
+  final _api = PatientApiService.shared;
   final _searchController = TextEditingController();
   String? _token;
   String? _error;
@@ -638,8 +638,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         return false;
       }
       if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        final combined = [
+        final q = normalizeVietnamese(_searchQuery);
+        final combined = normalizeVietnamese([
           a['ma_lich_hen'],
           a['ma_hen'],
           a['ten_khoa'],
@@ -648,7 +648,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
           a['ten_bac_si'],
           a['ly_do_kham'],
           a['ly_do'],
-        ].where((e) => e != null).join(' ').toLowerCase();
+        ].where((e) => e != null).join(' '));
         if (!combined.contains(q)) return false;
       }
       return true;

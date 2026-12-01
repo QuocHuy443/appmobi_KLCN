@@ -23,7 +23,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final PatientApiService _api = widget.api ?? PatientApiService();
+  late final PatientApiService _api = widget.api ?? PatientApiService.shared;
   String? _loadedToken;
   Map<String, dynamic>? _dashboardData;
   Map<String, dynamic>? _publicHomeData;
@@ -2209,7 +2209,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Hotline tư vấn và cấp cứu: 1900 6868',
+                      'Hotline tư vấn và cấp cứu: 1900 8888',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,

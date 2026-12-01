@@ -27,7 +27,7 @@ class AppointmentBookingForm extends StatefulWidget {
 }
 
 class _AppointmentBookingFormState extends State<AppointmentBookingForm> {
-  final _api = PatientApiService();
+  final _api = PatientApiService.shared;
   final _reason = TextEditingController();
   List<Map<String, dynamic>> _departments = [];
   List<Map<String, dynamic>> _doctors = [];

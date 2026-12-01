@@ -19,11 +19,12 @@ git --version
 ### 2. Cài đặt Python và Môi trường Backend
 - Tải Python bản 3.10 hoặc 3.11 tại trang chủ: https://www.python.org/downloads/
 - **Lưu ý quan trọng**: Khi chạy file cài đặt, nhớ tích chọn ô **"Add Python to PATH"** trước khi bấm Install.
-- Cài đặt các thư viện phụ thuộc cho Backend Phòng khám:
+- Cài đặt các thư viện phụ thuộc cho Backend Phòng khám (tại thư mục `KLCN_QuanLyPhongKhamDaKhoa` ngang cấp với `appmobi_KLCN`):
 ```powershell
-cd "d:\baitap\Khoa Luan\KLCN_QuanLyPhongKhamDaKhoa"
-pip install flask flask-cors pyodbc pyjwt werkzeug
+cd ..\KLCN_QuanLyPhongKhamDaKhoa
+pip install -r requirements.txt
 ```
+*(Bao gồm các gói chính như `flask`, `pyodbc`, `pillow` theo đúng tệp `requirements.txt` của Backend).*
 - Đảm bảo cơ sở dữ liệu SQL Server đã được cài đặt và dịch vụ SQL Server (MSSQLSERVER hoặc SQLEXPRESS) đang ở trạng thái Running.
 
 ### 3. Cài đặt Visual Studio (Dành cho việc chạy App Native trên Windows)
@@ -65,23 +66,20 @@ flutter doctor --android-licenses
 
 Mở một cửa sổ Terminal riêng và chạy các lệnh sau:
 ```powershell
-cd "d:\baitap\Khoa Luan\KLCN_QuanLyPhongKhamDaKhoa"
+cd ..\KLCN_QuanLyPhongKhamDaKhoa
 python app.py
 ```
 Máy chủ sẽ lắng nghe tại cổng `http://127.0.0.1:5000`.
 
 Bạn có thể kiểm tra nhanh trạng thái máy chủ bằng cách mở trình duyệt hoặc chạy lệnh:
 ```powershell
-curl http://127.0.0.1:5000/api/patient/public/home
+curl http://127.0.0.1:5000/api/v1/mobile/public/home
 ```
 Nếu nhận về dữ liệu JSON chứa banners, chuyên khoa và bác sĩ thì máy chủ đã sẵn sàng 100%.
 
 ## Phần 3: Hướng dẫn Khởi chạy Ứng dụng bằng Dòng lệnh Terminal
 
-Mở Terminal tại thư mục ứng dụng di động:
-```powershell
-cd "d:\baitap\Khoa Luan\appmobi_KLCN"
-```
+Mở Terminal tại thư mục ứng dụng di động `appmobi_KLCN`:
 Trước khi chạy lần đầu, tải các gói thư viện cần thiết:
 ```powershell
 flutter pub get
@@ -169,7 +167,7 @@ start chrome --app=http://localhost:8080 --window-size=430,880
 ## Phần 4: Khởi chạy Nhanh bằng Menu Tự động [run_app.bat]
 
 Để không cần phải gõ các câu lệnh dài dòng trong Terminal, dự án cung cấp sẵn tệp điều khiển trung tâm:
-[run_app.bat](file:///d:/baitap/Khoa%20Luan/appmobi_KLCN/run_app.bat)
+[run_app.bat](./run_app.bat)
 
 Nhấp đúp chuột vào tệp `run_app.bat`, giao diện menu điều khiển sẽ xuất hiện:
 ```text
@@ -229,14 +227,14 @@ flutter analyze
 ```
 *(Yêu cầu đạt chuẩn 0 issues).*
 
-2. **Kiểm thử tự động Flutter (18/18 Unit và Widget Tests)**:
+2. **Kiểm thử tự động Flutter (34/34 Unit và Widget Tests)**:
 ```powershell
 flutter test
 ```
 *(Bao gồm kiểm thử xác thực, phiên đăng nhập, phân quyền, cấu trúc dữ liệu bệnh nhân và chuyển đổi giao diện).*
 
-3. **Kiểm thử tự động Backend API (14/14 Endpoint Tests)**:
+3. **Kiểm thử tự động Backend API (16/16 Endpoint Tests)**:
 ```powershell
-python -m unittest discover -s "d:\baitap\Khoa Luan\KLCN_QuanLyPhongKhamDaKhoa\tests" -p "test_mobile_patient_api.py"
+python -m unittest discover -s "..\KLCN_QuanLyPhongKhamDaKhoa\tests" -p "test_mobile_patient_api.py"
 ```
 *(Bao gồm kiểm thử đầy đủ các chức năng xem hồ sơ, đặt lịch khám, hủy lịch, thanh toán viện phí, lịch sử bệnh án và thông báo).*

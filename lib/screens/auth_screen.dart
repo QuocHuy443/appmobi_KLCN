@@ -381,7 +381,10 @@ class _AuthScreenState extends State<AuthScreen> {
                                     () => _obscurePassword = !_obscurePassword),
                               ),
                               validator: (value) {
-                                if (value == null || value.length < 6) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Vui lòng nhập mật khẩu';
+                                }
+                                if (_isRegistering && value.length < 6) {
                                   return 'Mật khẩu cần ít nhất 6 ký tự';
                                 }
                                 if (_isRegistering && value.trim() != value) {
@@ -742,7 +745,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _showChangePasswordDialog() async {
-    final api = PatientApiService();
+    final api = PatientApiService.shared;
     final idController =
         TextEditingController(text: _identifierController.text.trim());
     final oldPassController = TextEditingController();

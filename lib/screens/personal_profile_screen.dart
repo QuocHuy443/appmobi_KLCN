@@ -22,7 +22,7 @@ class PersonalProfileScreen extends StatefulWidget {
 }
 
 class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
-  late final _api = widget.apiService ?? PatientApiService();
+  late final _api = widget.apiService ?? PatientApiService.shared;
   final _form = GlobalKey<FormState>();
   final _fields = <String, TextEditingController>{};
   static const _labels = {

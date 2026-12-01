@@ -95,13 +95,13 @@ class HeaderWidget extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                tooltip: 'Hotline cấp cứu 1900 6868',
+                tooltip: 'Hotline cấp cứu 1900 8888',
                 icon: const Icon(Icons.phone_in_talk, color: Colors.redAccent),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text(
-                          'Tổng đài Cấp cứu và CSKH H2T Care: 1900 6868 (Trực 24/7)'),
+                          'Tổng đài Cấp cứu và CSKH H2T Healthcare: 1900 8888 (Trực 24/7)'),
                     ),
                   );
                 },

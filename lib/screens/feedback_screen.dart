@@ -23,7 +23,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     'Góp ý khác',
   ];
 
-  final PatientApiService _api = PatientApiService();
+  final PatientApiService _api = PatientApiService.shared;
   final TextEditingController _topic =
       TextEditingController(text: 'Dịch vụ khám bệnh');
   final TextEditingController _content = TextEditingController();

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import 'core/app_theme.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'services/auth_service.dart';
+import 'services/patient_api_service.dart';
 import 'widgets/global_notification_banner.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -29,6 +31,9 @@ class H2THealthcareApp extends StatelessWidget {
           create: (context) => AuthRepositoryImpl(
             secureStorage: context.read<FlutterSecureStorage>(),
           ),
+        ),
+        Provider<PatientApiService>.value(
+          value: PatientApiService.shared,
         ),
         ChangeNotifierProvider<AuthViewModel>(
           create: (context) {
@@ -56,8 +61,12 @@ class H2THealthcareApp extends StatelessWidget {
             ],
           );
           final windowSize = MediaQuery.of(context).size;
-          // Khi mo tren trinh duyet may tinh man hinh rong, hien khung mo phong dien thoai thuc the
-          if (windowSize.width > 500) {
+          final isDesktopOrWeb = kIsWeb ||
+              defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.macOS ||
+              defaultTargetPlatform == TargetPlatform.linux;
+          // Chỉ mô phỏng khung điện thoại trên Web hoặc Desktop màn hình rộng.
+          if (isDesktopOrWeb && windowSize.width > 500) {
             const phoneWidth = 412.0;
             final maxAllowedHeight = windowSize.height > 60
                 ? windowSize.height - 30

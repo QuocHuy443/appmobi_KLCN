@@ -16,7 +16,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _api = PatientApiService();
+  final _api = PatientApiService.shared;
   final _formKey = GlobalKey<FormState>();
   late final _email = TextEditingController(text: widget.initialEmail);
   final _otp = TextEditingController();
@@ -384,8 +384,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                             Expanded(
                                               child: Text(
                                                 _step == 1
-                                                    ? 'Nếu tài khoản chưa cập nhật email hoặc chưa gửi được mã OTP, hãy kiểm tra lại đúng email đã đăng ký hoặc liên hệ quầy tiếp đón và tổng đài H2T Healthcare (1900 6868) để được hỗ trợ đặt lại mật khẩu.'
-                                                    : 'Chưa nhận được mã OTP? Hãy kiểm tra hộp thư rác (Spam/Quảng cáo), chờ hết thời gian đếm ngược rồi bấm "Gửi lại mã", hoặc liên hệ CSKH H2T Healthcare (1900 6868).',
+                                                    ? 'Nếu tài khoản chưa cập nhật email hoặc chưa gửi được mã OTP, hãy kiểm tra lại đúng email đã đăng ký hoặc liên hệ quầy tiếp đón và tổng đài H2T Healthcare (1900 8888) để được hỗ trợ đặt lại mật khẩu.'
+                                                    : 'Chưa nhận được mã OTP? Hãy kiểm tra hộp thư rác (Spam/Quảng cáo), chờ hết thời gian đếm ngược rồi bấm "Gửi lại mã", hoặc liên hệ CSKH H2T Healthcare (1900 8888).',
                                                 style: const TextStyle(
                                                   fontSize: 12,
                                                   color: AppColors.slate700,

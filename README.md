@@ -15,10 +15,10 @@ Trang chủ đóng vai trò là cổng thông tin y tế công khai, cho phép n
 * **Đội ngũ Bác sĩ**: Danh sách các Giáo sư, Tiến sĩ, Bác sĩ Chuyên khoa II giàu kinh nghiệm; tìm kiếm theo tên hoặc khoa; xem thông tin học vị, phòng khám, số năm công tác và nút **Đặt lịch với BS** chọn sẵn bác sĩ đó.
 * **Bảng giá viện phí**: Danh mục kỹ thuật y tế niêm yết công khai theo quy định Bộ Y tế, lọc nhanh theo chuyên khoa, hiển thị rõ Giá gốc và Giá sau khi trừ mức giảm BHYT.
 * **Tin tức và Cẩm nang**: Kho bài viết y học chính thống từ bảng `bai_viet` của SQL Server, lọc theo 10 chuyên mục y khoa, xem chi tiết bài viết (tự động cộng lượt xem trong CSDL) và gợi ý bài viết cùng chuyên mục.
-* **Quy trình khám**: Hướng dẫn 4 bước khám bệnh chuẩn hóa của H2T Healthcare, các lưu ý cần chuẩn bị trước khi đi khám, hotline cấp cứu 1900 6868 và địa chỉ phòng khám.
+* **Quy trình khám**: Hướng dẫn 4 bước khám bệnh chuẩn hóa của H2T Healthcare, các lưu ý cần chuẩn bị trước khi đi khám, hotline cấp cứu 1900 8888 và địa chỉ phòng khám.
 
 ### 1.2. Hệ thống Chuyển động và Hoạt ảnh Hiện đại (Animation System)
-Lấy cảm hứng từ các hiệu ứng chuyển động mượt mà của hệ thống Web H2T Healthcare (`custom.css`), ứng dụng di động được trang bị thư viện hoạt ảnh chuyên nghiệp độc quyền tại [lib/core/app_animations.dart](file:///d:/baitap/Khoa%20Luan/appmobi_KLCN/lib/core/app_animations.dart):
+Lấy cảm hứng từ các hiệu ứng chuyển động mượt mà của hệ thống Web H2T Healthcare (`custom.css`), ứng dụng di động được trang bị thư viện hoạt ảnh chuyên nghiệp độc quyền tại [lib/core/app_animations.dart](./lib/core/app_animations.dart):
 * **Đường cong chuyển động cao cấp**: Sử dụng đường cong Cubic chuẩn mực `Cubic(0.22, 1.0, 0.36, 1.0)` mang lại cảm giác đầm, êm ái và sang trọng.
 * **Thời lượng chuyển động chuẩn y khoa**: Thiết lập 550ms cho các chuyển động chính và 380ms cho việc chuyển đổi phân mục, tạo nhịp điệu nhẹ nhàng, không gây mỏi mắt cho người bệnh.
 * **Hiệu ứng trượt và mờ dần so le (Staggered Entrance)**: Các khối nội dung trên trang chủ (Banner, Chỉ số cam kết, Lưới dịch vụ, Lịch sắp tới, Chuyên khoa, Tin tức) xuất hiện tuần tự với độ trễ từ 40ms đến 380ms.
@@ -32,7 +32,7 @@ Toàn bộ thông tin cá nhân và dữ liệu y tế được quy hoạch gọ
 * **Chỉ số sinh tồn lưu trữ từ lần khám gần nhất**: Đóng vai trò tham khảo lịch sử khám bệnh từ CSDL (Mạch, Huyết áp, SpO2, Nhiệt độ, Chiều cao, Cân nặng, Chỉ số BMI).
 
 ### 1.4. Đặt lịch khám thông minh theo Ca trực và Ma trận giờ
-* Phân chia 3 ca trực trong ngày (Sáng: 07:30 - 11:30, Chiều: 13:00 - 17:00, Tối: 17:30 - 20:30) với các khung giờ 30 phút.
+* Phân chia 3 ca trực trong ngày (Sáng: 07:00 - 11:30, Chiều: 13:30 - 17:00, Tối: 17:30 - 20:30) với các khung giờ 30 phút.
 * Tự động khóa các khung giờ không có ca trực hoặc đã kín chỗ theo thời gian thực từ CSDL `lich_lam_viec` và `lich_hen`.
 * Hỗ trợ chọn bác sĩ cụ thể hoặc để phòng khám tự phân công theo chuyên khoa.
 
@@ -58,7 +58,7 @@ Toàn bộ thông tin cá nhân và dữ liệu y tế được quy hoạch gọ
 * Xem chi tiết từng khoản mục viện phí và hướng dẫn thanh toán tiện lợi qua mã VietQR hoặc quầy thu ngân.
 
 ### 1.9. Thông báo Thời gian thực và Điều hướng Thông minh
-* Đồng bộ chuông thông báo định kỳ mỗi 10 giây từ CSDL.
+* Đồng bộ chuông thông báo định kỳ mỗi 5 giây từ CSDL (chỉ tải thông báo chưa đọc để tối ưu băng thông).
 * Phân loại thông báo theo 4 nhóm chuyên biệt.
 * Chạm vào thông báo để tự động chuyển tiếp đến đúng màn hình nghiệp vụ tương ứng (lịch hẹn, bệnh án, hóa đơn hoặc xét nghiệm).
 
@@ -74,23 +74,23 @@ Hệ thống hoạt động theo mô hình **Client – RESTful API – Shared S
 
 * **Client Di động (`appmobi_KLCN`)**: Ứng dụng Flutter đa nền tảng, quản lý trạng thái bằng `Provider`, giao tiếp mạng qua `Dio`, lưu trữ phiên bảo mật bằng `flutter_secure_storage`.
 * **Backend Web (`KLCN_QuanLyPhongKhamDaKhoa`)**: Máy chủ Python Flask cung cấp các Blueprint API tại cổng `5000` (`mobile_auth_bp`, `mobile_patient_bp` và các API công khai trong `home_controller.py`).
-* **Cơ sở dữ liệu Microsoft SQL Server (`quan_ly_phong_kham`)**: Gồm 27 bảng quan hệ được định nghĩa tại `database/cosodulieu.sql`, bảo đảm tính nhất quán dữ liệu y tế, không dùng dữ liệu giả lập cục bộ.
+* **Cơ sở dữ liệu Microsoft SQL Server (`quan_ly_phong_kham`)**: Gồm 34 bảng quan hệ được định nghĩa tại `database/cosodulieu.sql`, bảo đảm tính nhất quán dữ liệu y tế, không dùng dữ liệu giả lập cục bộ.
 
 ### Bảng đối chiếu nghiệp vụ giữa App Mobile, Web Portal và SQL Server
 
 | Phân hệ nghiệp vụ | Màn hình Flutter | Giao diện Web tương ứng | Bảng SQL Server sử dụng |
 | :--- | :--- | :--- | :--- |
-| **Xác thực và Hồ sơ lần đầu** | `auth_screen.dart`, `personal_profile_screen.dart` | `auth/login.html`, `patient/complete_profile.html` | `nguoi_dung`, `benh_nhan` |
+| **Xác thực và Hồ sơ lần đầu** | `auth_screen.dart`, `personal_profile_screen.dart` | `auth/login.html`, `patient/complete_profile.html` | `tai_khoan`, `benh_nhan` |
 | **Trang chủ Cổng thông tin** | `home_screen.dart` | `home.html`, `patient/dashboard.html` | `banner`, `chuyen_khoa`, `bac_si`, `dich_vu`, `bai_viet`, `lich_hen` |
 | **Tra cứu Bảng giá Viện phí** | `pricing_screen.dart` | `pricing.html` | `dich_vu`, `chuyen_khoa` |
 | **Tin tức và Cẩm nang Y khoa** | `articles_screen.dart` | `articles.html`, `article_detail.html` | `bai_viet`, `nhan_vien` |
-| **Đặt lịch khám theo Ca trực** | `appointment_booking_form.dart` | `patient/booking.html` | `chuyen_khoa`, `dich_vu`, `bac_si`, `lich_lam_viec`, `ca_lam_viec`, `phong_kham`, `lich_hen` |
+| **Đặt lịch khám theo Ca trực** | `appointment_booking_form.dart` | `patient/booking.html` | `chuyen_khoa`, `dich_vu`, `bac_si`, `lich_lam_viec`, `phong_kham`, `lich_hen` |
 | **Quản lý Lịch hẹn của tôi** | `appointment_screen.dart` | `patient/appointments.html` | `lich_hen`, `bac_si`, `chuyen_khoa`, `phong_kham`, `dich_vu` |
-| **Bệnh án EMR và Đơn thuốc** | `medical_records_screen.dart` | `patient/records.html`, `patient/prescriptions.html` | `phieu_kham`, `don_thuoc`, `chi_tiet_don_thuoc`, `thuoc`, `chi_dinh_cls` |
-| **Kết quả Xét nghiệm và CĐHA** | `test_results_screen.dart` | `patient/lab_results.html` | `chi_dinh_cls`, `ket_qua_cls`, `dich_vu`, `phieu_kham` |
-| **Hóa đơn và Khấu trừ BHYT** | `billing_screen.dart` | `patient/billing.html` | `hoa_don`, `chi_tiet_hoa_don`, `benh_nhan` |
+| **Bệnh án EMR và Đơn thuốc** | `medical_records_screen.dart` | `patient/records.html`, `patient/prescriptions.html` | `phieu_kham`, `don_thuoc`, `chi_tiet_don_thuoc`, `thuoc`, `phieu_chi_dinh`, `chi_tiet_chi_dinh` |
+| **Kết quả Xét nghiệm và CĐHA** | `test_results_screen.dart` | `patient/lab_results.html` | `phieu_chi_dinh`, `chi_tiet_chi_dinh`, `dich_vu`, `phieu_kham` |
+| **Hóa đơn và Khấu trừ BHYT** | `billing_screen.dart`, `payment_qr_screen.dart` | `patient/billing.html` | `hoa_don`, `chi_tiet_hoa_don`, `payment_events`, `benh_nhan` |
 | **Thông báo Thời gian thực** | `notifications_screen.dart`, `notification_navigation.dart` | `patient/notifications.html`, `components/header.html` | `thong_bao` |
-| **Hồ sơ cá nhân và Góp ý** | `profile_screen.dart`, `feedback_screen.dart` | `patient/profile.html`, `patient/feedbacks.html` | `nguoi_dung`, `benh_nhan`, `gop_y_phan_hoi` |
+| **Hồ sơ cá nhân và Góp ý** | `profile_screen.dart`, `feedback_screen.dart` | `patient/profile.html`, `patient/feedbacks.html` | `tai_khoan`, `benh_nhan`, `chi_so_sinh_ton`, `phan_hoi`, `hom_thu_gop_y` |
 
 ---
 
@@ -137,7 +137,7 @@ appmobi_KLCN/
 │       ├── vip_card_widget.dart            # Thẻ VIP Bệnh nhân và mã QR Check-in
 │       ├── upcoming_appointment_widget.dart# Thẻ lịch khám sắp tới
 │       └── request_error.dart              # Khung thông báo lỗi kết nối và nút thử lại
-├── test/                                   # Toàn bộ 18 bài kiểm thử tự động
+├── test/                                   # Toàn bộ 34 bài kiểm thử tự động
 ├── pubspec.yaml                            # Khai báo gói thư viện và tài nguyên
 ├── run_app.bat                             # Bảng điều khiển khởi chạy đa năng trung tâm
 ├── HUONG_DAN_CAI_DAT_VA_CHAY.md            # Tài liệu chi tiết cài đặt và chạy từ con số 0
@@ -150,7 +150,7 @@ appmobi_KLCN/
 
 ### Phương thức Khuyên dùng: Bảng điều khiển `run_app.bat`
 
-Nhấp đúp chuột vào tệp [run_app.bat](file:///d:/baitap/Khoa%20Luan/appmobi_KLCN/run_app.bat) để mở menu khởi chạy tiện lợi:
+Nhấp đúp chuột vào tệp [run_app.bat](./run_app.bat) để mở menu khởi chạy tiện lợi:
 
 * **Tùy chọn [1]**: Mở Cửa sổ Ứng dụng Native Windows (Cửa sổ 430x880 căn giữa màn hình) - Trải nghiệm mượt mà nhất.
 * **Tùy chọn [2]**: Mở Cửa sổ Web Mobile độc lập qua Chrome (Khung dọc không có thanh địa chỉ).
@@ -165,7 +165,7 @@ Nhấp đúp chuột vào tệp [run_app.bat](file:///d:/baitap/Khoa%20Luan/appm
 
 Đối với máy tính mới chưa cài đặt môi trường (Git, Python, Visual Studio C++, Flutter SDK, Android Studio, AVD, USB Debugging) hoặc muốn khởi chạy chuyên sâu bằng Terminal dòng lệnh, vui lòng xem tài liệu chi tiết tại:
 
-[HUONG_DAN_CAI_DAT_VA_CHAY.md](file:///d:/baitap/Khoa%20Luan/appmobi_KLCN/HUONG_DAN_CAI_DAT_VA_CHAY.md)
+[HUONG_DAN_CAI_DAT_VA_CHAY.md](./HUONG_DAN_CAI_DAT_VA_CHAY.md)
 
 ---
 
@@ -182,5 +182,5 @@ Nhấp đúp chuột vào tệp [run_app.bat](file:///d:/baitap/Khoa%20Luan/appm
 
 Dự án duy trì tiêu chuẩn kỹ thuật nghiêm ngặt:
 * **Kiểm tra tĩnh Flutter**: `flutter analyze` đạt 0 issues.
-* **Kiểm thử tự động Flutter**: `flutter test` vượt qua 18/18 bài kiểm thử.
-* **Kiểm thử tự động Backend**: `test_mobile_patient_api.py` vượt qua 14/14 bài kiểm thử.
+* **Kiểm thử tự động Flutter**: `flutter test` vượt qua 34/34 bài kiểm thử.
+* **Kiểm thử tự động Backend**: `test_mobile_patient_api.py` vượt qua 16/16 bài kiểm thử.

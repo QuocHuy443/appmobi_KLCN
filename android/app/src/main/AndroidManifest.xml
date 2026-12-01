@@ -2,7 +2,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:allowBackup="false"
-        android:label="appmobi"
+        android:usesCleartextTraffic="true"
+        android:label="H2T Healthcare"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
