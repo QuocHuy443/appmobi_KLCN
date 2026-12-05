@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/app_colors.dart';
 import '../core/patient_format.dart';
+import '../core/vietqr_helper.dart';
 import '../services/patient_api_service.dart';
 
 String billMoney(dynamic value) => patientMoney(value);
@@ -31,10 +32,6 @@ class PaymentQrScreen extends StatefulWidget {
 }
 
 class _PaymentQrScreenState extends State<PaymentQrScreen> {
-  static const String _fallbackBankId = 'MB';
-  static const String _fallbackAccountNo = '0774603405';
-  static const String _fallbackAccountName = 'PHAM QUOC HUY';
-
   Timer? _pollTimer;
   Timer? _countdownTimer;
   bool _requestRunning = false;
@@ -101,85 +98,33 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
     }
   }
 
-  static String _tlv(String tag, String value) =>
-      '$tag${value.length.toString().padLeft(2, '0')}$value';
-
-  static String _crc16Ccitt(String input) {
-    var crc = 0xFFFF;
-    for (final codeUnit in input.codeUnits) {
-      crc ^= (codeUnit & 0xFF) << 8;
-      for (var i = 0; i < 8; i++) {
-        crc = (crc & 0x8000) != 0
-            ? ((crc << 1) ^ 0x1021) & 0xFFFF
-            : (crc << 1) & 0xFFFF;
-      }
+  Widget _buildLocalQr(String? qrPayload) {
+    if (qrPayload == null || qrPayload.isEmpty) {
+      return SizedBox(
+        width: 240,
+        height: 240,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.qr_code_2_outlined,
+                    size: 48, color: Colors.grey.shade400),
+                const SizedBox(height: 10),
+                Text(
+                  'Chưa cấu hình đầy đủ thông tin tài khoản VietQR từ máy chủ.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
     }
-    return crc.toRadixString(16).toUpperCase().padLeft(4, '0');
-  }
-
-  static String _bankBin(String bankId) {
-    final normalized = bankId.trim().toUpperCase();
-    if (RegExp(r'^\d{6}$').hasMatch(normalized)) return normalized;
-    const bins = {
-      'MB': '970422',
-      'MBBANK': '970422',
-      'VCB': '970436',
-      'VIETCOMBANK': '970436',
-      'TCB': '970407',
-      'TECHCOMBANK': '970407',
-      'BIDV': '970418',
-      'ICB': '970415',
-      'CTG': '970415',
-      'VIETINBANK': '970415',
-      'ACB': '970416',
-      'VPB': '970432',
-      'VPBANK': '970432',
-      'TPB': '970423',
-      'TPBANK': '970423',
-      'STB': '970403',
-      'SACOMBANK': '970403',
-      'VIB': '970441',
-      'SHB': '970443',
-      'MSB': '970426',
-      'HDB': '970437',
-      'OCB': '970448',
-      'AGRIBANK': '970405',
-      'VBA': '970405',
-    };
-    return bins[normalized] ?? '970422';
-  }
-
-  static String _buildVietQrPayload(
-      String bankId, String accountNo, String amount, String reference) {
-    final bin = _bankBin(bankId);
-    final acc = accountNo.trim();
-    final beneficiary = _tlv('00', bin) + _tlv('01', acc);
-
-    // Tag 38 (Thong tin tai khoan thu huong VietQR)
-    final merchantInfo = _tlv('00', 'A000000727') +
-        _tlv('01', beneficiary) +
-        _tlv('02', 'QRIBFTTA');
-
-    final amt = (num.tryParse(amount.trim()) ?? 0).round();
-    final amountField = amt > 0 ? _tlv('54', amt.toString()) : '';
-    final ref = reference.trim();
-    final extra = ref.isNotEmpty ? _tlv('62', _tlv('08', ref)) : '';
-
-    final unsigned = '${_tlv('00', '01')}'
-        '${_tlv('01', amt > 0 ? '12' : '11')}'
-        '${_tlv('38', merchantInfo)}'
-        '${_tlv('53', '704')}'
-        '$amountField'
-        '${_tlv('58', 'VN')}'
-        '${extra}6304';
-    return '$unsigned${_crc16Ccitt(unsigned)}';
-  }
-
-  Widget _buildLocalQr(
-      String bankId, String accountNo, String amountRaw, String reference) {
-    final payload = _buildVietQrPayload(bankId, accountNo, amountRaw, reference);
     return QrImageView(
-      data: payload,
+      data: qrPayload,
       version: QrVersions.auto,
       size: 240,
       backgroundColor: Colors.white,
@@ -188,9 +133,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
     );
   }
 
-  String _readField(Map<String, dynamic> payment, String key, String fallback) {
-    final raw = payment[key]?.toString().trim() ?? '';
-    return raw.isNotEmpty ? raw : fallback;
+  String _readField(Map<String, dynamic> payment, String key) {
+    return payment[key]?.toString().trim() ?? '';
   }
 
   void _copyValue(String label, String value) {
@@ -255,17 +199,20 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
     final clock =
         '${(_remaining ~/ 60).toString().padLeft(2, '0')}:${(_remaining % 60).toString().padLeft(2, '0')}';
 
-    final bankId = _readField(payment, 'bank_id', _fallbackBankId);
-    final accountNo = _readField(payment, 'bank_account_no', _fallbackAccountNo);
-    final accountName =
-        _readField(payment, 'bank_account_name', _fallbackAccountName);
+    final bankId = _readField(payment, 'bank_id');
+    final accountNo = _readField(payment, 'bank_account_no');
+    final accountName = _readField(payment, 'bank_account_name');
     final reference = (payment['reference'] ?? '').toString().trim();
+    final cleanRef = VietQrHelper.sanitizeTransferReference(reference);
     final invoiceCode = (payment['ma_hoa_don'] ?? '').toString().trim();
     final amountRaw = (payment['amount'] ?? 0).toString();
     final backendQrUrl = (payment['qr_url'] ?? '').toString().trim();
+    final qrPayload = VietQrHelper.resolvePayload(payment);
     final effectiveQrUrl = backendQrUrl.isNotEmpty
         ? backendQrUrl
-        : 'https://img.vietqr.io/image/$bankId-$accountNo-compact2.png?amount=$amountRaw&addInfo=${Uri.encodeComponent(reference)}&accountName=${Uri.encodeComponent(accountName)}';
+        : (bankId.isNotEmpty && accountNo.isNotEmpty)
+            ? 'https://img.vietqr.io/image/$bankId-$accountNo-compact2.png?amount=$amountRaw&addInfo=${Uri.encodeComponent(cleanRef)}&accountName=${Uri.encodeComponent(accountName)}'
+            : '';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Thanh toán VietQR')),
@@ -310,8 +257,7 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                           border: Border.all(color: Colors.grey.shade200),
                         ),
                         child: (kIsWeb || effectiveQrUrl.isEmpty)
-                            ? _buildLocalQr(
-                                bankId, accountNo, amountRaw, reference)
+                            ? _buildLocalQr(qrPayload)
                             : Image.network(
                                 effectiveQrUrl,
                                 width: 240,
@@ -327,8 +273,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                     ),
                                   );
                                 },
-                                errorBuilder: (_, __, ___) => _buildLocalQr(
-                                    bankId, accountNo, amountRaw, reference),
+                                errorBuilder: (_, __, ___) =>
+                                    _buildLocalQr(qrPayload),
                               ),
                       ),
                       const SizedBox(height: 14),

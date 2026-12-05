@@ -1,7 +1,9 @@
 import 'dart:async';
+import '../widgets/billing/billing_csv_dialog.dart';
+import '../widgets/billing/billing_stats_summary.dart';
+import '../widgets/billing/cash_guidance_dialog.dart';
 import '../widgets/request_error.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
@@ -12,14 +14,17 @@ import 'auth_screen.dart';
 import 'payment_qr_screen.dart';
 
 class BillingScreen extends StatefulWidget {
-  const BillingScreen({super.key});
+  final PatientApiService? apiService;
+
+  const BillingScreen({super.key, this.apiService});
 
   @override
   State<BillingScreen> createState() => _BillingScreenState();
 }
 
 class _BillingScreenState extends State<BillingScreen> {
-  final PatientApiService _apiService = PatientApiService.shared;
+  late final PatientApiService _apiService =
+      widget.apiService ?? context.read<PatientApiService>();
   String? _lastToken;
   bool _isLoading = false;
   bool _silentInFlight = false;
@@ -236,92 +241,11 @@ class _BillingScreenState extends State<BillingScreen> {
   }
 
   Future<void> _showCashGuidanceDialog(Map<String, dynamic> inv) async {
-    final code = (inv['ma_hoa_don'] ?? inv['ma_hd'] ?? 'HD-${inv['id']}').toString();
-    final amount = patientMoney(inv['thanh_tien'] ?? inv['thuc_thu'] ?? 0);
     final token = context.read<AuthViewModel>().currentUser?.token;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
-          children: [
-            Icon(Icons.payments_outlined, color: AppColors.amber500, size: 22),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Chỉ dẫn nộp viện phí bằng tiền mặt',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.slate50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.slate200),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Địa điểm: Quầy Tiếp Tân và Thu Ngân (Tầng 1 - Sảnh chính)',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.slate800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Mã hóa đơn: $code',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.medical700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Số tiền nộp: $amount',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.rose500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              '• Vui lòng di chuyển đến Quầy Tiếp tân và đọc Mã hóa đơn hoặc Họ tên / SĐT của bạn.\n'
-              '• Sau khi Tiếp tân xác nhận thu tiền mặt, hóa đơn sẽ tự động chuyển sang trạng thái Đã thanh toán và đơn thuốc sẽ được chuyển sang Nhà thuốc.',
-              style: TextStyle(fontSize: 12, color: AppColors.slate600, height: 1.4),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Đóng'),
-          ),
-          if (token != null)
-            FilledButton.icon(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                await _loadBilling(token);
-              },
-              icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Kiểm tra thanh toán'),
-            ),
-        ],
-      ),
+    await showCashGuidanceDialog(
+      context,
+      invoice: inv,
+      onRefreshPayment: token != null ? () => _loadBilling(token) : null,
     );
   }
 
@@ -350,49 +274,10 @@ class _BillingScreenState extends State<BillingScreen> {
       if (!mounted) return;
       final csvContent = (res['csv_content'] ?? '').toString();
       final filename = (res['filename'] ?? 'bang_ke_vien_phi.csv').toString();
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text(
-            'Bảng kê viện phí ($filename)',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: SelectableText(
-                csvContent.isEmpty
-                    ? 'Chưa có dữ liệu hóa đơn.'
-                    : csvContent,
-                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Đóng'),
-            ),
-            FilledButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: csvContent));
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    backgroundColor: AppColors.medical600,
-                    content: Text('Đã sao chép bảng kê CSV vào bộ nhớ tạm!'),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.copy, size: 16),
-              label: const Text('Sao chép CSV'),
-            ),
-          ],
-        ),
+      await showBillingCsvDialog(
+        context,
+        filename: filename,
+        csvContent: csvContent,
       );
     } catch (e) {
       if (!mounted) return;
@@ -509,135 +394,12 @@ class _BillingScreenState extends State<BillingScreen> {
   }
 
   Widget _buildStatsSummary(List<Map<String, dynamic>> unpaidList) {
-    final activeInvoices =
-        _invoices.where((inv) => !_isCanceledInvoice(inv)).toList();
-    final paidInvoices = activeInvoices.where(_isPaidInvoice).toList();
-
-    final num totalGross = _stats['tong_tien'] != null
-        ? _parseNum(_stats['tong_tien'])
-        : activeInvoices.fold<num>(
-            0, (sum, inv) => sum + _parseNum(inv['tong_tien']));
-    final num totalBhyt = _stats['tien_bhyt'] != null
-        ? _parseNum(_stats['tien_bhyt'])
-        : activeInvoices.fold<num>(
-            0,
-            (sum, inv) =>
-                sum +
-                _parseNum(inv['tien_bhyt_chi_tra'] ?? inv['tien_bhyt']));
-    final num totalPaid = _stats['da_thanh_toan'] != null
-        ? _parseNum(_stats['da_thanh_toan'])
-        : paidInvoices.fold<num>(
-            0, (sum, inv) => sum + _parseNum(inv['thanh_tien']));
-    final num totalUnpaid = _stats['chua_thanh_toan'] != null
-        ? _parseNum(_stats['chua_thanh_toan'])
-        : unpaidList.fold<num>(
-            0, (sum, inv) => sum + _parseNum(inv['thanh_tien']));
-    final int totalCount = _stats['tong_so_hoa_don'] != null
-        ? _parseNum(_stats['tong_so_hoa_don']).toInt()
-        : activeInvoices.length;
-    final int pendingCount = _stats['so_hoa_don_cho'] != null
-        ? _parseNum(_stats['so_hoa_don_cho']).toInt()
-        : unpaidList.length;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  label: 'Tổng viện phí KCB',
-                  value: patientMoney(totalGross),
-                  subtext: '$totalCount hóa đơn phát sinh',
-                  valueColor: AppColors.slate800,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildStatCard(
-                  label: 'BHYT đồng chi trả',
-                  value: patientMoney(totalBhyt),
-                  subtext: 'Khấu trừ BHYT hợp lệ',
-                  valueColor: AppColors.emerald500,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  label: 'Đã thanh toán',
-                  value: patientMoney(totalPaid),
-                  subtext: 'Đã xuất biên lai điện tử',
-                  valueColor: AppColors.medical600,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildStatCard(
-                  label: 'Cần thanh toán',
-                  value: patientMoney(totalUnpaid),
-                  subtext: '$pendingCount hóa đơn chờ',
-                  valueColor: AppColors.amber500,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatCard({
-    required String label,
-    required String value,
-    required String subtext,
-    required Color valueColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slate200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: AppColors.slate500,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: valueColor,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtext,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10.5,
-              color: AppColors.slate400,
-            ),
-          ),
-        ],
-      ),
+    return BillingStatsSummary(
+      stats: _stats,
+      invoices: _invoices,
+      unpaidList: unpaidList,
+      isCanceled: _isCanceledInvoice,
+      isPaid: _isPaidInvoice,
     );
   }
 
