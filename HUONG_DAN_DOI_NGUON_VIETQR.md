@@ -53,18 +53,12 @@ Lưu ý quy chuẩn bắt buộc trong [bank_ready](../KLCN_QuanLyPhongKhamDaKho
 * `BANK_ACCOUNT_NO`: Chỉ chứa chữ số từ 6 đến 25 ký tự, không có dấu cách hoặc dấu gạch ngang.
 * `BANK_ACCOUNT_NAME`: Nên viết chữ in hoa không dấu tiếng Việt để tương thích tốt với các ứng dụng ngân hàng.
 
-### Bước 2: Sửa giá trị dự phòng và bảng mã BIN trên App Mobile
-Mở tệp [lib/screens/payment_qr_screen.dart](./lib/screens/payment_qr_screen.dart) và cập nhật 3 hằng số dự phòng cho khớp với Backend (dùng khi tạo QR ngoại tuyến hoặc trường thông tin từ API bị trống):
+### Bước 2: Kiểm tra bảng mã BIN trên App Mobile (khi dùng ngân hàng ngoài danh sách)
+Ứng dụng di động không còn lưu cứng tài khoản dự phòng trong mã nguồn mà ưu tiên nhận trực tiếp `qr_payload`, `bank_bin`, `bank_id`, `bank_account_no` và `bank_account_name` từ Backend thông qua [lib/core/vietqr_helper.dart](./lib/core/vietqr_helper.dart). Nếu máy chủ trả thiếu thông tin cấu hình ngân hàng, [lib/screens/payment_qr_screen.dart](./lib/screens/payment_qr_screen.dart) sẽ hiển thị cảnh báo chưa cấu hình thay vì chuyển sang tài khoản cố định.
 
-```dart
-static const String _fallbackBankId = 'VCB';
-static const String _fallbackAccountNo = '0123456789';
-static const String _fallbackAccountName = 'NGUYEN VAN A';
-```
-
-Nếu bạn đổi sang một ngân hàng chưa có trong danh sách viết tắt tại hàm [`_bankBin`](./lib/screens/payment_qr_screen.dart), có thể làm một trong hai cách:
-* Đặt thẳng `BANK_ID` là mã BIN 6 chữ số của ngân hàng (ví dụ `'970422'` cho MB, `'970436'` cho Vietcombank).
-* Hoặc bổ sung cặp `'MA_NGAN_HANG': 'MA_BIN_6_SO'` vào bảng `bins` trong hàm `_bankBin`.
+Nếu bạn đổi sang một ngân hàng chưa có trong bảng ánh xạ `_bankBins` tại [lib/core/vietqr_helper.dart](./lib/core/vietqr_helper.dart), có thể làm một trong hai cách:
+* Đặt thẳng `BANK_ID` là mã BIN 6 chữ số của ngân hàng (ví dụ `'970422'` cho MB, `'970436'` cho Vietcombank) hoặc trả sẵn `bank_bin` và `qr_payload` từ Backend.
+* Hoặc bổ sung cặp `'MA_NGAN_HANG': 'MA_BIN_6_SO'` vào bảng `_bankBins` trong `lib/core/vietqr_helper.dart` (và `BANK_BINS` trong `core/payment.py` của Backend).
 
 ### Bảng mã viết tắt và mã BIN ngân hàng đã hỗ trợ sẵn
 
@@ -104,7 +98,7 @@ Khi hiển thị mã QR trên App hoặc Web, hệ thống tự động thăm d�
 ## 5. Kiểm tra lại sau khi thay đổi
 
 1. Khởi động lại máy chủ Backend Flask (`python app.py`) để nạp giá trị `BANK_ID`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` mới.
-2. Nếu có chỉnh sửa trong `lib/screens/payment_qr_screen.dart`, chạy lại lệnh biên dịch bản phát hành Windows hoặc Web (hoặc chọn mục `[7]` trong [run_app.bat](./run_app.bat)):
+2. Nếu có chỉnh sửa trong `lib/core/vietqr_helper.dart` hoặc `lib/screens/payment_qr_screen.dart`, chạy lại lệnh biên dịch bản phát hành Windows hoặc Web (hoặc chọn mục `[7]` trong [run_app.bat](./run_app.bat)):
    ```powershell
    flutter build windows --dart-define=API_BASE_URL=http://127.0.0.1:5000
    flutter build web --dart-define=API_BASE_URL=http://127.0.0.1:5000

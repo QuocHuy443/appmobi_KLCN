@@ -23,8 +23,16 @@ class BillingScreen extends StatefulWidget {
 }
 
 class _BillingScreenState extends State<BillingScreen> {
-  late final PatientApiService _apiService =
-      widget.apiService ?? context.read<PatientApiService>();
+  late final PatientApiService _apiService = _resolveApiService();
+
+  PatientApiService _resolveApiService() {
+    if (widget.apiService != null) return widget.apiService!;
+    try {
+      return context.read<PatientApiService>();
+    } on ProviderNotFoundException {
+      return PatientApiService.shared;
+    }
+  }
   String? _lastToken;
   bool _isLoading = false;
   bool _silentInFlight = false;

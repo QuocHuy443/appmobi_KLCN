@@ -107,8 +107,10 @@ appmobi_KLCN/
 │   ├── core/
 │   │   ├── app_animations.dart             # Thư viện hoạt ảnh chuyển động hiện đại
 │   │   ├── app_colors.dart                 # Bảng màu chuẩn Y tế H2T Healthcare
+│   │   ├── app_scroll_behavior.dart        # Hỗ trợ kéo cuộn ngang bằng chuột và cảm ứng
 │   │   ├── app_theme.dart                  # Cấu hình giao diện và phông chữ
-│   │   └── patient_format.dart             # Định dạng tiền tệ VNĐ và ngày giờ
+│   │   ├── patient_format.dart             # Định dạng tiền tệ VNĐ, ngày giờ và tìm không dấu
+│   │   └── vietqr_helper.dart              # Chuẩn hóa và sinh chuỗi EMVCo/NAPAS VietQR
 │   ├── services/
 │   │   ├── auth_service.dart               # Quản lý phiên đăng nhập và Bearer Token
 │   │   ├── patient_api_service.dart        # Kết nối REST API và đồng bộ chuông thông báo
@@ -118,26 +120,33 @@ appmobi_KLCN/
 │   │   ├── sound_service_io.dart           # Xử lý âm thanh trên nền tảng Native
 │   │   └── sound_service_web.dart          # Xử lý âm thanh trên nền tảng Web
 │   ├── screens/
-│   │   ├── main_navigation_screen.dart     # Khung điều hướng gốc và hiệu ứng chuyển tab
+│   │   ├── main_navigation_screen.dart     # Khung điều hướng gốc giữ trạng thái 4 tab
 │   │   ├── auth_screen.dart                # Đăng nhập và Đăng ký bệnh nhân
+│   │   ├── forgot_password_screen.dart     # Khôi phục mật khẩu qua email OTP
 │   │   ├── home_screen.dart                # Trang chủ Cổng thông tin y tế với menu ngang 6 chuyên mục
 │   │   ├── pricing_screen.dart             # Tra cứu Bảng giá Dịch vụ và Viện phí có mức giảm BHYT
 │   │   ├── articles_screen.dart            # Tin tức, Cẩm nang Y khoa và Đọc chi tiết bài viết
 │   │   ├── appointment_screen.dart         # Đặt lịch khám mới và Quản lý lịch hẹn
-│   │   ├── medical_records_screen.dart     # Bệnh án điện tử EMR và Đơn thuốc
+│   │   ├── medical_records_screen.dart     # Bệnh án điện tử EMR, đơn thuốc và chỉ số sinh tồn
 │   │   ├── test_results_screen.dart        # Kết quả Xét nghiệm và Chẩn đoán hình ảnh
 │   │   ├── billing_screen.dart             # Hóa đơn Viện phí và Khấu trừ BHYT
+│   │   ├── payment_qr_screen.dart          # Thanh toán VietQR và lưu hóa đơn điện tử
 │   │   ├── notifications_screen.dart       # Trung tâm Thông báo phân loại theo nhóm
 │   │   ├── profile_screen.dart             # Hồ sơ của tôi (Thẻ VIP BHYT, QR Check-in, chỉ số sinh tồn)
 │   │   ├── personal_profile_screen.dart    # Cập nhật thông tin định danh, BHYT và ảnh đại diện
 │   │   └── feedback_screen.dart            # Gửi góp ý và theo dõi phản hồi
 │   └── widgets/
+│       ├── billing/
+│       │   ├── billing_csv_dialog.dart     # Hộp thoại xem và sao chép bảng kê CSV
+│       │   ├── billing_stats_summary.dart  # Thẻ tổng hợp viện phí và BHYT
+│       │   └── cash_guidance_dialog.dart   # Hướng dẫn nộp viện phí tiền mặt tại quầy
 │       ├── appointment_booking_form.dart   # Form đặt lịch 4 bước theo ca trực và ma trận giờ
+│       ├── global_notification_banner.dart # Banner thông báo nổi toàn ứng dụng
 │       ├── header_widget.dart              # Header trang chủ, hotline và chuông thông báo
 │       ├── vip_card_widget.dart            # Thẻ VIP Bệnh nhân và mã QR Check-in
 │       ├── upcoming_appointment_widget.dart# Thẻ lịch khám sắp tới
 │       └── request_error.dart              # Khung thông báo lỗi kết nối và nút thử lại
-├── test/                                   # Toàn bộ 34 bài kiểm thử tự động
+├── test/                                   # Toàn bộ 38 bài kiểm thử tự động
 ├── pubspec.yaml                            # Khai báo gói thư viện và tài nguyên
 ├── run_app.bat                             # Bảng điều khiển khởi chạy đa năng trung tâm
 ├── HUONG_DAN_CAI_DAT_VA_CHAY.md            # Tài liệu chi tiết cài đặt và chạy từ con số 0
@@ -182,5 +191,5 @@ Nhấp đúp chuột vào tệp [run_app.bat](./run_app.bat) để mở menu kh�
 
 Dự án duy trì tiêu chuẩn kỹ thuật nghiêm ngặt:
 * **Kiểm tra tĩnh Flutter**: `flutter analyze` đạt 0 issues.
-* **Kiểm thử tự động Flutter**: `flutter test` vượt qua 34/34 bài kiểm thử.
+* **Kiểm thử tự động Flutter**: `flutter test` vượt qua 38/38 bài kiểm thử.
 * **Kiểm thử tự động Backend**: `test_mobile_patient_api.py` vượt qua 16/16 bài kiểm thử.

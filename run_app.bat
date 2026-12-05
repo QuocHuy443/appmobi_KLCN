@@ -64,7 +64,7 @@ netstat -ano | findstr ":5000 " | findstr "LISTENING" >nul 2>&1
 if errorlevel 1 (
   echo [Khởi động] Đang kích hoạt Máy chủ Backend Flask và SQL Server...
   if defined BACKEND_DIR (
-    start "H2T Backend Flask Server" /min cmd /c "cd /d %BACKEND_DIR% && set PYTHONIOENCODING=utf-8&& set FLASK_HOST=%FLASK_HOST%&& set MOBILE_ALLOWED_ORIGINS=%MOBILE_ALLOWED_ORIGINS%&& python app.py"
+    start "H2T Backend Flask Server" /min cmd /c "cd /d "%BACKEND_DIR%" && set PYTHONIOENCODING=utf-8&& set FLASK_HOST=%FLASK_HOST%&& set MOBILE_ALLOWED_ORIGINS=%MOBILE_ALLOWED_ORIGINS%&& python app.py"
     timeout /t 2 >nul
   )
 )

@@ -66,7 +66,9 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   @override
   void didUpdateWidget(covariant AppointmentScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.refreshVersion != widget.refreshVersion && _token != null) {
+    if (oldWidget.refreshVersion != widget.refreshVersion &&
+        _token != null &&
+        !_loading) {
       _load(_token!);
     }
   }

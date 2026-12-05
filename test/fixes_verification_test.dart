@@ -84,6 +84,14 @@ void main() {
     expect(unmeasuredHr.unit, '');
     expect(unmeasuredHr.status, 'Chưa đo');
 
+    final normalBp = evaluateVitalMetric('blood_pressure', '120/80 mmHg');
+    expect(normalBp.displayValue, '120/80');
+    expect(normalBp.unit, 'mmHg');
+    expect(normalBp.status, 'Bình thường');
+
+    final elevatedBp = evaluateVitalMetric('blood_pressure', '135/85 mmHg');
+    expect(elevatedBp.status, 'Hơi cao');
+
     final highBp = evaluateVitalMetric('blood_pressure', '160/100 mmHg');
     expect(highBp.displayValue, '160/100');
     expect(highBp.unit, 'mmHg');

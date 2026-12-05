@@ -136,7 +136,7 @@ VitalEvaluation evaluateVitalMetric(String kind, dynamic rawValue,
         statusColor: AppColors.rose500,
       );
     }
-    if (systolic >= 120 || diastolic >= 80) {
+    if (systolic >= 130 || diastolic >= 85) {
       return VitalEvaluation(
         displayValue: display,
         unit: 'mmHg',
@@ -307,7 +307,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
   @override
   void didUpdateWidget(covariant MedicalRecordsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.refreshVersion != widget.refreshVersion) {
+    if (oldWidget.refreshVersion != widget.refreshVersion && !_isLoading) {
       final token = context.read<AuthViewModel>().currentUser?.token;
       if (token != null && token.isNotEmpty) {
         _loadRecords(token);

@@ -227,7 +227,7 @@ flutter analyze
 ```
 *(Yêu cầu đạt chuẩn 0 issues).*
 
-2. **Kiểm thử tự động Flutter (34/34 Unit và Widget Tests)**:
+2. **Kiểm thử tự động Flutter (38/38 Unit và Widget Tests)**:
 ```powershell
 flutter test
 ```

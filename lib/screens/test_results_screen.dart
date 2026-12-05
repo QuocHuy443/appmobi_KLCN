@@ -138,12 +138,12 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
   }
 
   List<Map<String, dynamic>> get _filteredItems {
-    final query = _searchController.text.trim().toLowerCase();
+    final query = normalizeVietnamese(_searchController.text.trim());
     return _items.where((item) {
       if (!_matchesCategory(item)) return false;
       if (query.isEmpty) return true;
       final cls = item['cls'] is Map ? item['cls'] as Map : item;
-      final text = [
+      final text = normalizeVietnamese([
         item['ten_dich_vu'],
         item['ten'],
         item['loai_dich_vu'],
@@ -153,7 +153,7 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
         item['chan_doan'],
         item['ket_qua'],
         cls['ket_luan'],
-      ].map((e) => (e ?? '').toString().toLowerCase()).join(' ');
+      ].map((e) => (e ?? '').toString()).join(' '));
       return text.contains(query);
     }).toList();
   }

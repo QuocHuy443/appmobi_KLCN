@@ -63,7 +63,7 @@ class _PricingScreenState extends State<PricingScreen> {
   }
 
   List<Map<String, dynamic>> get _filteredDepartments {
-    final q = _searchController.text.trim().toLowerCase();
+    final q = normalizeVietnamese(_searchController.text.trim());
     final result = <Map<String, dynamic>>[];
 
     for (final dept in _departmentsPricing) {
@@ -77,13 +77,13 @@ class _PricingScreenState extends State<PricingScreen> {
       final matched = q.isEmpty
           ? rawServices
           : rawServices.where((s) {
-              final text = [
+              final text = normalizeVietnamese([
                 s['ten_dich_vu'],
                 s['ma_dich_vu'],
                 s['loai_dich_vu'],
                 s['mo_ta'],
                 dept['ten_khoa'],
-              ].map((e) => (e ?? '').toString().toLowerCase()).join(' ');
+              ].map((e) => (e ?? '').toString()).join(' '));
               return text.contains(q);
             }).toList();
 

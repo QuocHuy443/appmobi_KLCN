@@ -22,8 +22,16 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  late final PatientApiService _apiService =
-      widget.apiService ?? context.read<PatientApiService>();
+  late final PatientApiService _apiService = _resolveApiService();
+
+  PatientApiService _resolveApiService() {
+    if (widget.apiService != null) return widget.apiService!;
+    try {
+      return context.read<PatientApiService>();
+    } on ProviderNotFoundException {
+      return PatientApiService.shared;
+    }
+  }
   int _currentIndex = 0;
   final Set<int> _visitedTabs = {0};
   int _refreshKey = 0;

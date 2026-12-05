@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -1030,10 +1031,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               height: 58,
                               color: AppColors.medical50,
                               child: imgUrl != null
-                                  ? Image.network(
-                                      imgUrl,
+                                  ? CachedNetworkImage(
+                                      imageUrl: imgUrl,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(
+                                      placeholder: (_, __) => const Center(
+                                        child: SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2),
+                                        ),
+                                      ),
+                                      errorWidget: (_, __, ___) => const Icon(
                                           Icons.article_outlined,
                                           color: AppColors.medical600),
                                     )
@@ -1339,11 +1348,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDoctorsTab(List<Map<String, dynamic>> doctors) {
-    final query = _doctorSearchController.text.trim().toLowerCase();
+    final query = normalizeVietnamese(_doctorSearchController.text.trim());
     final filtered = doctors.where((d) {
       if (query.isEmpty) return true;
-      final name = (d['ho_ten'] ?? '').toString().toLowerCase();
-      final dep = (d['ten_khoa'] ?? d['chuyen_khoa'] ?? '').toString().toLowerCase();
+      final name = normalizeVietnamese((d['ho_ten'] ?? '').toString());
+      final dep =
+          normalizeVietnamese((d['ten_khoa'] ?? d['chuyen_khoa'] ?? '').toString());
       return name.contains(query) || dep.contains(query);
     }).toList();
 
@@ -1905,10 +1915,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           height: 72,
                           color: AppColors.medical50,
                           child: imgUrl != null
-                              ? Image.network(
-                                  imgUrl,
+                              ? CachedNetworkImage(
+                                  imageUrl: imgUrl,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Icon(
+                                  placeholder: (_, __) => const Center(
+                                    child: SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    ),
+                                  ),
+                                  errorWidget: (_, __, ___) => const Icon(
                                     Icons.article_outlined,
                                     color: AppColors.medical600,
                                   ),
