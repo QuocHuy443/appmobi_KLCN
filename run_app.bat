@@ -44,15 +44,27 @@ if "%OPTION%"=="7" goto OPTION_7
 if "%OPTION%"=="8" goto OPTION_8
 goto MENU
 
+:RESOLVE_BACKEND
+set "BACKEND_DIR="
+if exist "%~dp0..\..\KLCN_QuanLyPhongKhamDaKhoa-main\KLCN_QuanLyPhongKhamDaKhoa-main\app.py" (
+  set "BACKEND_DIR=%~dp0..\..\KLCN_QuanLyPhongKhamDaKhoa-main\KLCN_QuanLyPhongKhamDaKhoa-main"
+) else if exist "%~dp0..\KLCN_QuanLyPhongKhamDaKhoa-main\app.py" (
+  set "BACKEND_DIR=%~dp0..\KLCN_QuanLyPhongKhamDaKhoa-main"
+) else if exist "%~dp0..\KLCN_QuanLyPhongKhamDaKhoa\app.py" (
+  set "BACKEND_DIR=%~dp0..\KLCN_QuanLyPhongKhamDaKhoa"
+)
+exit /b 0
+
 :CHECK_BACKEND
+call :RESOLVE_BACKEND
 if not defined LOCAL_IP set "LOCAL_IP=127.0.0.1"
 if not defined FLASK_HOST set "FLASK_HOST=127.0.0.1"
 if not defined MOBILE_ALLOWED_ORIGINS set "MOBILE_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080,http://%LOCAL_IP%:8080"
 netstat -ano | findstr ":5000 " | findstr "LISTENING" >nul 2>&1
 if errorlevel 1 (
   echo [Khởi động] Đang kích hoạt Máy chủ Backend Flask và SQL Server...
-  if exist "%~dp0..\KLCN_QuanLyPhongKhamDaKhoa\app.py" (
-    start "H2T Backend Flask Server" /min cmd /c "cd /d %~dp0..\KLCN_QuanLyPhongKhamDaKhoa && set PYTHONIOENCODING=utf-8&& set FLASK_HOST=%FLASK_HOST%&& set MOBILE_ALLOWED_ORIGINS=%MOBILE_ALLOWED_ORIGINS%&& python app.py"
+  if defined BACKEND_DIR (
+    start "H2T Backend Flask Server" /min cmd /c "cd /d %BACKEND_DIR% && set PYTHONIOENCODING=utf-8&& set FLASK_HOST=%FLASK_HOST%&& set MOBILE_ALLOWED_ORIGINS=%MOBILE_ALLOWED_ORIGINS%&& python app.py"
     timeout /t 2 >nul
   )
 )
@@ -159,9 +171,15 @@ pause >nul
 goto MENU
 
 :OPTION_6
+call :RESOLVE_BACKEND
 echo.
+if not defined BACKEND_DIR (
+  echo [Lỗi] Không tìm thấy thư mục Backend chứa app.py!
+  pause
+  goto MENU
+)
 echo Đang khởi động Máy chủ Backend Flask và kết nối SQL Server...
-cd /d "%~dp0..\KLCN_QuanLyPhongKhamDaKhoa"
+cd /d "%BACKEND_DIR%"
 set "MOBILE_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080"
 python app.py
 cd /d "%~dp0"
