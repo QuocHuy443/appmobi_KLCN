@@ -41,9 +41,15 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   @override
   void initState() {
     super.initState();
+    final backendQrUrl = (widget.payment['qr_url'] ?? '').toString().trim();
+    final qrPayload = VietQrHelper.resolvePayload(widget.payment);
+    final hasValidQr =
+        backendQrUrl.isNotEmpty || (qrPayload != null && qrPayload.isNotEmpty);
     final rawSeconds = (widget.payment['expires_in_seconds'] as num?)?.toInt() ?? 600;
-    _remaining = rawSeconds > 0 ? rawSeconds : 0;
-    if (_remaining <= 0) {
+    _remaining = (hasValidQr && rawSeconds > 0) ? rawSeconds : 0;
+    if (!hasValidQr) {
+      _message = 'Chưa cấu hình đầy đủ thông tin tài khoản VietQR từ máy chủ.';
+    } else if (_remaining <= 0) {
       _message = 'Hết thời gian chờ trên màn hình. Mở lại hóa đơn để kiểm tra.';
     } else {
       _countdownTimer =
@@ -298,12 +304,19 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                         ),
                         child: Column(
                           children: [
-                            _infoRow('Ngân hàng', bankId),
-                            const Divider(height: 1),
-                            _infoRow('Số tài khoản', accountNo, copyable: true),
-                            const Divider(height: 1),
-                            _infoRow('Chủ tài khoản', accountName),
-                            const Divider(height: 1),
+                            if (bankId.isNotEmpty) ...[
+                              _infoRow('Ngân hàng', bankId),
+                              const Divider(height: 1),
+                            ],
+                            if (accountNo.isNotEmpty) ...[
+                              _infoRow('Số tài khoản', accountNo,
+                                  copyable: true),
+                              const Divider(height: 1),
+                            ],
+                            if (accountName.isNotEmpty) ...[
+                              _infoRow('Chủ tài khoản', accountName),
+                              const Divider(height: 1),
+                            ],
                             _infoRow('Số tiền', billMoney(payment['amount']),
                                 copyable: true, emphasize: true),
                             if (reference.isNotEmpty) ...[
