@@ -38,7 +38,7 @@ void main() {
       });
       expect(payload, isNotNull);
       expect(payload, contains('970436'));
-      expect(payload, contains('thanh toan hoa don h2t15'));
+      expect(payload, contains('Thanh toan hoa don H2T15'));
       expect(payload, isNot(contains('á')));
     });
 
