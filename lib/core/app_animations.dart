@@ -189,7 +189,12 @@ class _AppScaleTapState extends State<AppScaleTap>
             child: child,
           );
         },
-        child: widget.child,
+        child: widget.borderRadius != null
+            ? ClipRRect(
+                borderRadius: widget.borderRadius!,
+                child: widget.child,
+              )
+            : widget.child,
       ),
     );
   }

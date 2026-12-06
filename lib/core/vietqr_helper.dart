@@ -46,9 +46,19 @@ class VietQrHelper {
     return _bankBins[normalized];
   }
 
-  /// Chuẩn hóa nội dung chuyển khoản sang ASCII không dấu và giới hạn tối đa 99 byte.
+  static String _stripDiacriticsPreserveCase(String input) {
+    final buffer = StringBuffer();
+    for (var i = 0; i < input.length; i++) {
+      final ch = input[i];
+      final stripped = normalizeVietnamese(ch);
+      buffer.write(ch != ch.toLowerCase() ? stripped.toUpperCase() : stripped);
+    }
+    return buffer.toString();
+  }
+
+  /// Chuẩn hóa nội dung chuyển khoản sang ASCII không dấu (giữ nguyên chữ hoa/thường) và giới hạn tối đa 99 byte.
   static String sanitizeTransferReference(String reference) {
-    final ascii = normalizeVietnamese(reference)
+    final ascii = _stripDiacriticsPreserveCase(reference)
         .replaceAll(RegExp(r'[^\x20-\x7E]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
