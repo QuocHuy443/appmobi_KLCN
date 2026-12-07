@@ -35,9 +35,9 @@ class PatientApiService {
       : _dio = dio ??
             Dio(BaseOptions(
               baseUrl: AuthRepositoryImpl.defaultBaseUrl,
-              connectTimeout: const Duration(seconds: 6),
-              receiveTimeout: const Duration(seconds: 8),
-              sendTimeout: const Duration(seconds: 8),
+              connectTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 20),
+              sendTimeout: const Duration(seconds: 20),
             )) {
     _dio.options.followRedirects = false;
     _dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
@@ -94,6 +94,14 @@ class PatientApiService {
       final data = error.response?.data;
       if (data is Map && data['message'] is String) {
         return data['message'] as String;
+      }
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        return 'Kết nối máy chủ quá hạn. Vui lòng thử lại.';
+      }
+      if (error.response == null) {
+        return 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng.';
       }
       return 'Thao tác chưa hoàn tất, vui lòng thử lại.';
     }
@@ -456,8 +464,13 @@ class PatientApiService {
               filename: filename ?? 'avatar.jpg'),
         if (url != null) 'avatar_url': url,
       });
-      await _dio.post('/api/v1/mobile/patient/profile/avatar',
-          data: form, options: _authOptions(token));
+      await _dio.post(
+        '/api/v1/mobile/patient/profile/avatar',
+        data: form,
+        options: _authOptions(token)
+          ..sendTimeout = const Duration(seconds: 45)
+          ..receiveTimeout = const Duration(seconds: 45),
+      );
     } on DioException catch (e) {
       throw Exception(_extractError(e));
     }

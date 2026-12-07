@@ -161,7 +161,7 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
   Widget _buildStatCard(String label, String value, IconData icon, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
@@ -172,15 +172,15 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
           children: [
             Row(
               children: [
-                Icon(icon, size: 16, color: color),
-                const SizedBox(width: 6),
+                Icon(icon, size: 14, color: color),
+                const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                       color: AppColors.slate500,
                     ),
@@ -267,7 +267,7 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
               onRefresh: () => _load(_token!),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 children: [
                   Row(
                     children: [
@@ -277,14 +277,14 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
                         Icons.science_outlined,
                         AppColors.medical600,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       _buildStatCard(
-                        'Đã có kết quả',
+                        'Có kết quả',
                         '$completedCount',
                         Icons.check_circle_outline,
                         AppColors.emerald500,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       _buildStatCard(
                         'Đợt khám',
                         '$encounterCount',

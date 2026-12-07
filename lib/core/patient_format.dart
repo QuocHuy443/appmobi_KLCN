@@ -39,3 +39,48 @@ String normalizeVietnamese(String input) {
   }
   return buffer.toString();
 }
+
+/// Định dạng chỉ số sinh tồn kèm đơn vị mà không bị lặp đơn vị sẵn có từ CSDL.
+String formatVitalUnit(dynamic rawValue, String unit) {
+  final text = (rawValue ?? '').toString().trim();
+  if (text.isEmpty || text == '--' || text == '-' || text.toLowerCase() == 'chưa đo') {
+    return 'Chưa đo';
+  }
+  final escaped = RegExp.escape(unit.trim());
+  final cleaned = text
+      .replaceAll(RegExp(r'\s*' + escaped + r'\s*$', caseSensitive: false), '')
+      .trim();
+  if (cleaned.isEmpty) return 'Chưa đo';
+  return '$cleaned $unit';
+}
+
+/// Ghép học vị và họ tên bác sĩ mà không lặp tiền tố BS.
+String formatDoctorName(dynamic hocVi, dynamic hoTen) {
+  final degree = (hocVi ?? '').toString().trim();
+  final name = (hoTen ?? '').toString().trim();
+  if (degree.isEmpty) return name.isEmpty ? 'Bác sĩ điều trị' : name;
+  if (name.isEmpty) return degree;
+
+  final degreeLower = degree.toLowerCase();
+  final nameLower = name.toLowerCase();
+  if (nameLower.startsWith(degreeLower)) {
+    return name;
+  }
+  if (degreeLower.contains('bs') &&
+      RegExp(r'^bs\.?\s+', caseSensitive: false).hasMatch(name)) {
+    final strippedName =
+        name.replaceFirst(RegExp(r'^bs\.?\s+', caseSensitive: false), '').trim();
+    return '$degree $strippedName'.trim();
+  }
+  return '$degree $name'.trim();
+}
+
+/// Định dạng thông tin kinh nghiệm bác sĩ mà không nối thừa chữ khi dữ liệu đã là mô tả.
+String formatDoctorExperience(dynamic rawExp) {
+  final text = (rawExp ?? '').toString().trim();
+  if (text.isEmpty) return 'Bác sĩ chuyên khoa';
+  if (RegExp(r'^\d+$').hasMatch(text)) {
+    return '$text năm kinh nghiệm';
+  }
+  return text;
+}

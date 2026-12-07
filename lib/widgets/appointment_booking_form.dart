@@ -92,6 +92,13 @@ class _AppointmentBookingFormState extends State<AppointmentBookingForm> {
 
   Future<void> _loadMeta() async {
     final token = _token;
+    if (token == null || token.isEmpty) {
+      setState(() {
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
     final request = ++_request;
     setState(() {
       _loading = true;
@@ -230,9 +237,7 @@ class _AppointmentBookingFormState extends State<AppointmentBookingForm> {
     if (doc == null) return 'Để phòng khám tự phân công';
     final full = doc['full_name']?.toString();
     if (full != null && full.isNotEmpty) return full;
-    final degree = (doc['hoc_vi'] ?? 'BS').toString();
-    final name = (doc['ho_ten'] ?? doc['ten_bac_si'] ?? '').toString();
-    return '$degree. $name'.trim();
+    return formatDoctorName(doc['hoc_vi'], doc['ho_ten'] ?? doc['ten_bac_si']);
   }
 
   num _estimatedFee() {
@@ -449,6 +454,38 @@ class _AppointmentBookingFormState extends State<AppointmentBookingForm> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().currentUser;
+    if (user == null && !_editing) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const FaIcon(
+                FontAwesomeIcons.calendarCheck,
+                size: 46,
+                color: AppColors.medical600,
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Vui lòng đăng nhập để xem ca trực bác sĩ theo thời gian thực và đặt lịch khám.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: AppColors.slate600),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AuthScreen()),
+                ),
+                icon: const Icon(Icons.login),
+                label: const Text('Đăng nhập / Đăng ký'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final tomorrow = today.add(const Duration(days: 1));
@@ -733,13 +770,18 @@ class _AppointmentBookingFormState extends State<AppointmentBookingForm> {
                   items: [
                     const DropdownMenuItem<int>(
                       value: null,
-                      child: Text('Hệ thống phân công bác sĩ phù hợp'),
+                      child: Text(
+                        'Hệ thống tự phân công bác sĩ',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     ..._doctors.map((d) => DropdownMenuItem(
                           value: d['id'] as int,
                           child: Text(
-                            '${d['hoc_vi'] ?? ''} ${d['ho_ten'] ?? d['ten_bac_si']}'
-                                .trim(),
+                            formatDoctorName(
+                              d['hoc_vi'],
+                              d['ho_ten'] ?? d['ten_bac_si'],
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         )),
@@ -760,9 +802,7 @@ class _AppointmentBookingFormState extends State<AppointmentBookingForm> {
                     final docId = d['id'] as int;
                     final isSelected = _doctor == docId;
                     final room = (d['ten_phong'] ?? 'Phòng chuyên khoa').toString();
-                    final exp = d['kinh_nghiem'] != null
-                        ? '${d['kinh_nghiem']} năm kinh nghiệm'
-                        : 'Bác sĩ chuyên khoa';
+                    final exp = formatDoctorExperience(d['kinh_nghiem']);
                     return Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: InkWell(
@@ -806,8 +846,10 @@ class _AppointmentBookingFormState extends State<AppointmentBookingForm> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${d['hoc_vi'] ?? 'BS'} ${d['ho_ten'] ?? d['ten_bac_si'] ?? ''}'
-                                          .trim(),
+                                      formatDoctorName(
+                                        d['hoc_vi'],
+                                        d['ho_ten'] ?? d['ten_bac_si'],
+                                      ),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 13,

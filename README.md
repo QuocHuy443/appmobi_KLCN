@@ -146,7 +146,7 @@ appmobi_KLCN/
 │       ├── vip_card_widget.dart            # Thẻ VIP Bệnh nhân và mã QR Check-in
 │       ├── upcoming_appointment_widget.dart# Thẻ lịch khám sắp tới
 │       └── request_error.dart              # Khung thông báo lỗi kết nối và nút thử lại
-├── test/                                   # Toàn bộ 38 bài kiểm thử tự động
+├── test/                                   # Toàn bộ 40 bài kiểm thử tự động
 ├── pubspec.yaml                            # Khai báo gói thư viện và tài nguyên
 ├── run_app.bat                             # Bảng điều khiển khởi chạy đa năng trung tâm
 ├── HUONG_DAN_CAI_DAT_VA_CHAY.md            # Tài liệu chi tiết cài đặt và chạy từ con số 0
@@ -191,5 +191,5 @@ Nhấp đúp chuột vào tệp [run_app.bat](./run_app.bat) để mở menu kh�
 
 Dự án duy trì tiêu chuẩn kỹ thuật nghiêm ngặt:
 * **Kiểm tra tĩnh Flutter**: `flutter analyze` đạt 0 issues.
-* **Kiểm thử tự động Flutter**: `flutter test` vượt qua 38/38 bài kiểm thử.
+* **Kiểm thử tự động Flutter**: `flutter test` vượt qua 40/40 bài kiểm thử.
 * **Kiểm thử tự động Backend**: `test_mobile_patient_api.py` vượt qua 16/16 bài kiểm thử.

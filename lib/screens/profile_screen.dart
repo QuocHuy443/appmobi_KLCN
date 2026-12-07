@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
+import '../core/patient_format.dart';
 import '../services/auth_service.dart';
 import '../services/patient_api_service.dart';
 import '../widgets/request_error.dart';
@@ -117,7 +118,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   enabled: !busy,
                   obscureText: true,
                   decoration: const InputDecoration(
-                    labelText: 'Mật khẩu mới (tối thiểu 6 ký tự)',
+                    labelText: 'Mật khẩu mới',
+                    helperText: 'Tối thiểu 6 ký tự',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -255,37 +257,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final vitalItems = [
       {
         'label': 'Mạch',
-        'value': v['mach'] != null ? '${v['mach']} bpm' : 'Chưa đo',
+        'value': formatVitalUnit(v['mach'], 'bpm'),
         'icon': Icons.favorite,
         'color': Colors.redAccent,
       },
       {
         'label': 'Huyết áp',
-        'value': v['huyet_ap'] != null ? '${v['huyet_ap']} mmHg' : 'Chưa đo',
+        'value': formatVitalUnit(v['huyet_ap'], 'mmHg'),
         'icon': Icons.speed,
         'color': Colors.blueAccent,
       },
       {
         'label': 'Nhiệt độ',
-        'value': v['nhiet_do'] != null ? '${v['nhiet_do']} °C' : 'Chưa đo',
+        'value': formatVitalUnit(v['nhiet_do'], '°C'),
         'icon': Icons.thermostat,
         'color': Colors.orange,
       },
       {
         'label': 'SpO2',
-        'value': v['spo2'] != null ? '${v['spo2']} %' : 'Chưa đo',
+        'value': formatVitalUnit(v['spo2'], '%'),
         'icon': Icons.air,
         'color': AppColors.medical600,
       },
       {
         'label': 'Chiều cao',
-        'value': v['chieu_cao'] != null ? '${v['chieu_cao']} cm' : 'Chưa đo',
+        'value': formatVitalUnit(v['chieu_cao'], 'cm'),
         'icon': Icons.height,
         'color': Colors.indigo,
       },
       {
         'label': 'Cân nặng',
-        'value': v['can_nang'] != null ? '${v['can_nang']} kg' : 'Chưa đo',
+        'value': formatVitalUnit(v['can_nang'], 'kg'),
         'icon': Icons.monitor_weight_outlined,
         'color': Colors.purple,
       },

@@ -11,8 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # Icons & Font
-  font_awesome_flutter: ^11.0.0
+  # Biểu tượng và Font
+  cupertino_icons: ^1.0.8
+  font_awesome_flutter: ^10.8.0
   google_fonts: ^6.1.0
 
   # UI Helper Tools

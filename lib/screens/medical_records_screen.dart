@@ -418,9 +418,10 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
             unselectedLabelColor: AppColors.slate400,
             indicatorColor: AppColors.medical600,
             indicatorWeight: 3,
-            labelStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            labelPadding: EdgeInsets.symmetric(horizontal: 8),
+            labelStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
             tabs: [
-              Tab(text: 'Lịch sử khám và Đơn thuốc'),
+              Tab(text: 'Khám bệnh và Đơn thuốc'),
               Tab(text: 'Chỉ số sinh tồn'),
             ],
           ),
@@ -512,8 +513,9 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
     final doctorName =
         (rec['ten_bac_si'] ?? rec['bac_si'] ?? 'Bác sĩ điều trị').toString();
     final hocVi = (rec['hoc_vi'] ?? '').toString();
-    final fullDoctor = hocVi.isNotEmpty ? '$hocVi $doctorName' : doctorName;
-    final date = (rec['ngay_kham'] ?? rec['thoi_gian_kham'] ?? '').toString();
+    final fullDoctor = formatDoctorName(hocVi, doctorName);
+    final rawDate = (rec['ngay_kham'] ?? rec['thoi_gian_kham'] ?? '').toString();
+    final date = rawDate.isNotEmpty ? patientDate(rawDate) : '';
     final status = (rec['trang_thai'] ?? 'Hoàn thành').toString();
     final symptoms = (rec['trieu_chung'] ?? '').toString();
     final treatment =
@@ -605,24 +607,29 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.medical50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.medical200),
-                ),
-                child: Text(
-                  department,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.medical700,
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.medical50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.medical200),
+                  ),
+                  child: Text(
+                    department,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.medical700,
+                    ),
                   ),
                 ),
               ),
-              if (date.isNotEmpty)
+              if (date.isNotEmpty) ...[
+                const SizedBox(width: 8),
                 Text(
                   date,
                   style: const TextStyle(
@@ -631,6 +638,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -859,68 +867,87 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                 children: [
                   // Tiêu đề Đơn thuốc và Trạng thái duyệt
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppColors.medical100,
-                              borderRadius: BorderRadius.circular(8),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.medical100,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.medication,
+                          size: 18,
+                          color: AppColors.medical700,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Đơn thuốc điện tử',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.slate800,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.medication,
-                              size: 18,
-                              color: AppColors.medical700,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Đơn thuốc điện tử',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.slate800,
+                            if (maDonThuoc.isNotEmpty)
+                              Text(
+                                'Mã đơn: $maDonThuoc',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.slate500,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              if (maDonThuoc.isNotEmpty)
-                                Text(
-                                  'Mã đơn: $maDonThuoc',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.slate500,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      if (donThuocTrangThai.isNotEmpty)
-                        Container(
+                    ],
+                  ),
+                  if (donThuocTrangThai.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Builder(
+                      builder: (_) {
+                        final statusLower = donThuocTrangThai.toLowerCase();
+                        final isRejected = statusLower.contains('từ chối') ||
+                            statusLower.contains('hủy');
+                        final isPendingStatus = statusLower.contains('chờ');
+                        final badgeBg = isRejected
+                            ? AppColors.rose500.withValues(alpha: 0.12)
+                            : (isPendingStatus
+                                ? AppColors.amber500.withValues(alpha: 0.14)
+                                : AppColors.emerald500.withValues(alpha: 0.15));
+                        final badgeText = isRejected
+                            ? AppColors.rose500
+                            : (isPendingStatus
+                                ? AppColors.amber500
+                                : AppColors.medical700);
+                        return Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
-                            vertical: 3,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.emerald500.withValues(alpha: 0.15),
+                            color: badgeBg,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             donThuocTrangThai,
-                            style: const TextStyle(
+                            softWrap: true,
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.medical700,
+                              color: badgeText,
                             ),
                           ),
-                        ),
-                    ],
-                  ),
+                        );
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   const Divider(height: 1, color: AppColors.medical200),
                   const SizedBox(height: 10),
@@ -1316,7 +1343,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
   }
 
   Widget _buildVitalCard(
-    FaIconData icon,
+    IconData icon,
     String title,
     String value,
     String unit,

@@ -10,6 +10,7 @@ import 'package:appmobi/screens/medical_records_screen.dart';
 import 'package:appmobi/screens/payment_qr_screen.dart';
 import 'package:appmobi/services/auth_service.dart';
 import 'package:appmobi/services/patient_api_service.dart';
+import 'package:appmobi/widgets/appointment_booking_form.dart';
 import 'auth_repository_contract_test.dart' show ContractAdapter;
 
 class _TrackingAuthRepo implements AuthRepository {
@@ -230,5 +231,54 @@ void main() {
 
     await api.cancelAppointment(token: 'tok', appointmentId: 7);
     expect(PatientApiService.dataRevision.value, revBefore + 1);
+  });
+
+  test('AuthRepositoryImpl.normalizeBaseUrl bỏ dấu gạch chéo cuối và khoảng trắng',
+      () {
+    expect(
+      AuthRepositoryImpl.normalizeBaseUrl('  https://h2tcare.id.vn///  '),
+      'https://h2tcare.id.vn',
+    );
+    expect(AuthRepositoryImpl.normalizeBaseUrl('   '), '');
+  });
+
+  testWidgets('AppointmentBookingForm hiển thị lời nhắc đăng nhập cho khách thay vì gọi API 401',
+      (tester) async {
+    final auth = AuthViewModel(authRepository: _TrackingAuthRepo());
+    addTearDown(auth.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: auth,
+        child: MaterialApp(
+          home: Scaffold(
+            body: AppointmentBookingForm(onSaved: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đăng nhập / Đăng ký'), findsOneWidget);
+    expect(find.textContaining('Cần Bearer token'), findsNothing);
+  });
+
+  test('formatVitalUnit, formatDoctorName và formatDoctorExperience chuẩn hóa chuỗi hiển thị',
+      () {
+    expect(formatVitalUnit('170 cm', 'cm'), '170 cm');
+    expect(formatVitalUnit('65 kg', 'kg'), '65 kg');
+    expect(formatVitalUnit(78, 'bpm'), '78 bpm');
+    expect(formatVitalUnit(null, 'cm'), 'Chưa đo');
+
+    expect(formatDoctorName('ThS.BS', 'BS. Trần Minh Quân'), 'ThS.BS Trần Minh Quân');
+    expect(formatDoctorName('BSCKII', 'Phạm Anh Tuấn'), 'BSCKII Phạm Anh Tuấn');
+    expect(formatDoctorName('BS', 'BS. Nguyễn Lan'), 'BS. Nguyễn Lan');
+
+    expect(formatDoctorExperience(12), '12 năm kinh nghiệm');
+    expect(
+      formatDoctorExperience('15 năm kinh nghiệm Nội Tim mạch'),
+      '15 năm kinh nghiệm Nội Tim mạch',
+    );
+    expect(formatDoctorExperience(null), 'Bác sĩ chuyên khoa');
   });
 }

@@ -112,7 +112,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  (FaIconData, Color, Color) _styleForCategory(String rawCategory) {
+  (IconData, Color, Color) _styleForCategory(String rawCategory) {
     final loai = rawCategory.toLowerCase();
     if (loai.contains('lịch') ||
         loai.contains('hẹn') ||
@@ -204,10 +204,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           title: const Text(
-            'Lịch Sử Thông Báo Y Tế',
+            'Thông báo y tế',
             style: TextStyle(
               color: AppColors.slate800,
-              fontSize: 18,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -245,11 +245,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             unselectedLabelColor: AppColors.slate400,
             indicatorColor: AppColors.medical600,
             indicatorWeight: 3,
-            labelStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            labelPadding: EdgeInsets.symmetric(horizontal: 6),
+            labelStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
             tabs: [
               Tab(text: 'Tất cả'),
               Tab(text: 'Chưa đọc'),
-              Tab(text: 'Lịch khám và Y tế'),
+              Tab(text: 'Lịch và Y tế'),
             ],
           ),
         ),

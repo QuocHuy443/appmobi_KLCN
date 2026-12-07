@@ -63,8 +63,13 @@ class AuthRepositoryImpl implements AuthRepository {
   static const _sessionKey = 'mobile_session_v1';
   static const _pendingKey = 'mobile_pending_logout_v1';
   static const _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static String normalizeBaseUrl(String raw) =>
+      raw.trim().replaceFirst(RegExp(r'/+$'), '');
+
   static String get defaultBaseUrl {
-    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
+    final normalizedEnv = normalizeBaseUrl(_envBaseUrl);
+    if (normalizedEnv.isNotEmpty) return normalizedEnv;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:5000';
     }

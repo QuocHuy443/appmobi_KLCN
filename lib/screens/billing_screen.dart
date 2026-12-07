@@ -316,10 +316,10 @@ class _BillingScreenState extends State<BillingScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           title: const Text(
-            'Thanh Toán Viện Phí và BHYT',
+            'Viện phí và BHYT',
             style: TextStyle(
               color: AppColors.slate800,
-              fontSize: 18,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -515,12 +515,14 @@ class _BillingScreenState extends State<BillingScreen> {
             inv['ma_hd'] ??
             'HD-${inv['id'].toString().padLeft(4, '0')}')
         .toString();
-    final date = (inv['thoi_gian_tao'] ??
+    final rawDate = (inv['thoi_gian_tao'] ??
             inv['ngay_tao'] ??
             inv['ngay_lap'] ??
             inv['thoi_gian_thanh_toan'] ??
             '')
-        .toString();
+        .toString()
+        .trim();
+    final date = rawDate.isNotEmpty ? patientDate(rawDate) : '';
     final rawStatus = (inv['trang_thai'] ?? '').toString().trim();
     final isCanceled = _isCanceledInvoice(inv);
     final isPaid = !isPending && !isCanceled && _isPaidInvoice(inv);
@@ -536,7 +538,10 @@ class _BillingScreenState extends State<BillingScreen> {
             (isPaid ? 'Tiền mặt' : 'Chưa thanh toán'))
         .toString()
         .trim();
-    final paymentTime = (inv['thoi_gian_thanh_toan'] ?? '').toString().trim();
+    final rawPaymentTime =
+        (inv['thoi_gian_thanh_toan'] ?? '').toString().trim();
+    final paymentTime =
+        rawPaymentTime.isNotEmpty ? patientDate(rawPaymentTime) : '';
     final cashierName = (inv['nhan_vien_thu'] ?? '').toString().trim();
     final maTheBhyt =
         (inv['ma_the_bhyt'] ?? inv['bhyt'] ?? _stats['so_the_bhyt'] ?? '')
