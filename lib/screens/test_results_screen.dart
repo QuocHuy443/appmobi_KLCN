@@ -206,9 +206,12 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
   @override
   Widget build(BuildContext context) {
     final completedCount = _items.where((i) {
-      final st = '${i['trang_thai'] ?? ''}'.toLowerCase();
+      final st = formatLabStatus(i['trang_thai']).toLowerCase();
       final kq = '${i['ket_qua'] ?? ''}'.trim();
-      return st.contains('kết quả') || st.contains('hoàn thành') || kq.isNotEmpty;
+      return st.contains('kết quả') ||
+          st.contains('hoàn thành') ||
+          st.contains('đã duyệt') ||
+          kq.isNotEmpty;
     }).length;
     final encounterCount = _items
         .map((i) => '${i['ma_phieu'] ?? i['phieu_kham_id'] ?? ''}'.trim())
@@ -323,29 +326,27 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        ChoiceChip(
-                          label: const Text('Tất cả'),
-                          selected: _typeFilter == 'all',
-                          onSelected: (_) => setState(() => _typeFilter = 'all'),
-                        ),
-                        const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: const Text('Xét nghiệm'),
-                          selected: _typeFilter == 'lab',
-                          onSelected: (_) => setState(() => _typeFilter = 'lab'),
-                        ),
-                        const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: const Text('Chẩn đoán hình ảnh'),
-                          selected: _typeFilter == 'imaging',
-                          onSelected: (_) => setState(() => _typeFilter = 'imaging'),
-                        ),
-                      ],
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Tất cả'),
+                        selected: _typeFilter == 'all',
+                        onSelected: (_) => setState(() => _typeFilter = 'all'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Xét nghiệm'),
+                        selected: _typeFilter == 'lab',
+                        onSelected: (_) => setState(() => _typeFilter = 'lab'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Chẩn đoán hình ảnh'),
+                        selected: _typeFilter == 'imaging',
+                        onSelected: (_) =>
+                            setState(() => _typeFilter = 'imaging'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   if (_loading) const LinearProgressIndicator(),
@@ -396,7 +397,7 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          '${item['loai_dich_vu'] ?? item['loai'] ?? 'Cận lâm sàng'}\n${patientDate(item['thoi_gian_kham'])} • ${item['trang_thai'] ?? 'Đã có kết quả'}',
+                          '${item['loai_dich_vu'] ?? item['loai'] ?? 'Cận lâm sàng'}\n${patientDate(item['thoi_gian_kham'])} • ${formatLabStatus(item['trang_thai'])}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.slate500,

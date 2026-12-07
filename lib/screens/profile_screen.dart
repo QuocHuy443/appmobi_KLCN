@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
@@ -242,6 +243,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAvatarFallback(String name, double fontSize) {
+    final initials = patientInitials(name);
+    if (initials.isEmpty) {
+      return Icon(
+        Icons.person,
+        size: fontSize + 10,
+        color: AppColors.medical700,
+      );
+    }
+    return Center(
+      child: Text(
+        initials,
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.bold,
+          color: AppColors.medical700,
+        ),
       ),
     );
   }
@@ -540,18 +562,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           CircleAvatar(
                             radius: 30,
                             backgroundColor: AppColors.medical100,
-                            backgroundImage: avatar == null
-                                ? null
-                                : NetworkImage(avatar),
-                            onBackgroundImageError:
-                                avatar == null ? null : (_, __) {},
-                            child: avatar == null
-                                ? const Icon(
-                                    Icons.person,
-                                    size: 30,
-                                    color: AppColors.medical700,
-                                  )
-                                : null,
+                            child: ClipOval(
+                              child: SizedBox(
+                                width: 60,
+                                height: 60,
+                                child: avatar != null
+                                    ? CachedNetworkImage(
+                                        imageUrl: avatar,
+                                        fit: BoxFit.cover,
+                                        placeholder: (_, __) =>
+                                            _buildAvatarFallback(user.name, 20),
+                                        errorWidget: (_, __, ___) =>
+                                            _buildAvatarFallback(user.name, 20),
+                                      )
+                                    : _buildAvatarFallback(user.name, 20),
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(

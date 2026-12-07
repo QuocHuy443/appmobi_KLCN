@@ -280,5 +280,11 @@ void main() {
       '15 năm kinh nghiệm Nội Tim mạch',
     );
     expect(formatDoctorExperience(null), 'Bác sĩ chuyên khoa');
+
+    expect(formatLabStatus('DA_DUYET'), 'Đã duyệt');
+    expect(formatLabStatus('CHO_THUC_HIEN'), 'Chờ thực hiện');
+    expect(formatLabStatus('Đã có kết quả'), 'Đã có kết quả');
+    expect(patientInitials('Hoàng Bảo Nam'), 'HN');
+    expect(patientInitials(''), '');
   });
 }

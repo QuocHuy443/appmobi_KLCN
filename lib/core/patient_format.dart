@@ -84,3 +84,38 @@ String formatDoctorExperience(dynamic rawExp) {
   }
   return text;
 }
+
+/// Việt hóa mã trạng thái cận lâm sàng (CLS) cũ dạng enum.
+String formatLabStatus(dynamic rawStatus) {
+  final text = (rawStatus ?? '').toString().trim();
+  if (text.isEmpty) return 'Đã có kết quả';
+  switch (text.toUpperCase()) {
+    case 'DA_DUYET':
+      return 'Đã duyệt';
+    case 'DA_CO_KET_QUA':
+      return 'Đã có kết quả';
+    case 'HOAN_THANH':
+      return 'Hoàn thành';
+    case 'CHO_THUC_HIEN':
+      return 'Chờ thực hiện';
+    case 'DANG_THUC_HIEN':
+      return 'Đang thực hiện';
+    case 'DA_HUY':
+      return 'Đã hủy';
+    default:
+      return text;
+  }
+}
+
+/// Tạo 2 chữ cái viết tắt từ họ tên bệnh nhân để hiển thị trên ảnh đại diện dự phòng.
+String patientInitials(String? fullName) {
+  final parts = (fullName ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return '';
+  if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+  return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
+      .toUpperCase();
+}

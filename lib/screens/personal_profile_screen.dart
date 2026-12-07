@@ -1,7 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
+import '../core/patient_format.dart';
 import '../services/auth_service.dart';
 import '../services/patient_api_service.dart';
 import '../widgets/request_error.dart';
@@ -273,6 +275,23 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
     finally { if (mounted) setState(() => _uploading = false); }
   }
 
+  Widget _buildAvatarFallback() {
+    final initials = patientInitials(_patient['ho_ten']?.toString());
+    if (initials.isEmpty) {
+      return const Icon(Icons.person, size: 40, color: AppColors.medical700);
+    }
+    return Center(
+      child: Text(
+        initials,
+        style: const TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.bold,
+          color: AppColors.medical700,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final avatar = PatientApiService.avatarUrl(_patient['avatar']);
@@ -291,7 +310,26 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
               ),
             ),
           if (!widget.onboarding) ...[
-            Center(child: CircleAvatar(radius: 44, backgroundColor: AppColors.medical50, backgroundImage: avatar == null ? null : NetworkImage(avatar), onBackgroundImageError: avatar == null ? null : (_, __) {}, child: avatar == null ? const Icon(Icons.person, size: 40) : null)),
+            Center(
+              child: CircleAvatar(
+                radius: 44,
+                backgroundColor: AppColors.medical100,
+                child: ClipOval(
+                  child: SizedBox(
+                    width: 88,
+                    height: 88,
+                    child: avatar != null
+                        ? CachedNetworkImage(
+                            imageUrl: avatar,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => _buildAvatarFallback(),
+                            errorWidget: (_, __, ___) => _buildAvatarFallback(),
+                          )
+                        : _buildAvatarFallback(),
+                  ),
+                ),
+              ),
+            ),
             Wrap(alignment: WrapAlignment.center, children: [TextButton.icon(onPressed: _uploading ? null : _avatar, icon: const Icon(Icons.upload), label: Text(_uploading ? 'Đang tải ảnh...' : 'Chọn ảnh')), TextButton(onPressed: _uploading ? null : () => _avatar(fromUrl: true), child: const Text('Dùng URL'))]),
             const Text('Ảnh raster tối đa 8 MiB. Backend kiểm tra và nén ảnh; không hỗ trợ SVG.'),
             const Padding(

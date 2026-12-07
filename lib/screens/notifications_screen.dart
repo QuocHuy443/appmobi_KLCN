@@ -379,34 +379,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  for (final cat in [
-                                    ('all', 'Tất cả'),
-                                    ('appointment', 'Lịch hẹn và Tái khám'),
-                                    ('exam', 'Kết quả và Khám bệnh'),
-                                    ('pharmacy_billing', 'Viện phí và Đơn thuốc'),
-                                  ])
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: 6),
-                                      child: ChoiceChip(
-                                        label: Text(
-                                          cat.$2,
-                                          style: const TextStyle(fontSize: 11.5),
-                                        ),
-                                        selected: _filter == cat.$1,
-                                        selectedColor: AppColors.medical100,
-                                        onSelected: (_) {
-                                          if (_filter == cat.$1) return;
-                                          setState(() => _filter = cat.$1);
-                                          _loadNotifications(user.token);
-                                        },
-                                      ),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final cat in [
+                                  ('all', 'Tất cả'),
+                                  ('appointment', 'Lịch hẹn và Tái khám'),
+                                  ('exam', 'Kết quả và Khám bệnh'),
+                                  ('pharmacy_billing', 'Viện phí và Đơn thuốc'),
+                                ])
+                                  ChoiceChip(
+                                    visualDensity: VisualDensity.compact,
+                                    label: Text(
+                                      cat.$2,
+                                      style: const TextStyle(fontSize: 11.5),
                                     ),
-                                ],
-                              ),
+                                    selected: _filter == cat.$1,
+                                    selectedColor: AppColors.medical100,
+                                    onSelected: (_) {
+                                      if (_filter == cat.$1) return;
+                                      setState(() => _filter = cat.$1);
+                                      _loadNotifications(user.token);
+                                    },
+                                  ),
+                              ],
                             ),
                           ],
                         ),
